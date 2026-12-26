@@ -1,0 +1,362 @@
+{
+  "center": {
+    "choices": [
+      "中心",
+      "周囲",
+      "表面",
+      "隅"
+    ],
+    "contexts": [
+      "Place the dot in the center of the circle.",
+      "I drank a center of water."
+    ]
+  },
+  "garden": {
+    "choices": [
+      "庭",
+      "廊下",
+      "屋根",
+      "台所"
+    ],
+    "contexts": [
+      "We grow beans in our garden.",
+      "She wore a garden on each foot."
+    ]
+  },
+  "health": {
+    "choices": [
+      "健康",
+      "体重",
+      "運動",
+      "休暇"
+    ],
+    "contexts": [
+      "Walking is good for your health.",
+      "The train stopped at the next health."
+    ]
+  },
+  "doctor": {
+    "choices": [
+      "医師",
+      "事務員",
+      "乗客",
+      "運転手"
+    ],
+    "contexts": [
+      "The doctor checked my heart.",
+      "I used a doctor to sharpen my pencil."
+    ]
+  },
+  "white": {
+    "choices": [
+      "白い",
+      "暗い",
+      "明るい",
+      "赤い"
+    ],
+    "contexts": [
+      "Fresh snow is usually white.",
+      "Her answer was five kilograms white."
+    ]
+  },
+  "course": {
+    "choices": [
+      "講座",
+      "校庭",
+      "図書館",
+      "同級生"
+    ],
+    "contexts": [
+      "I took a course in history.",
+      "The baby drank a course of milk."
+    ]
+  },
+  "number": {
+    "choices": [
+      "数字",
+      "名前",
+      "記号",
+      "答え"
+    ],
+    "contexts": [
+      "Seven is my favorite number.",
+      "Please close the number to keep the room warm."
+    ]
+  },
+  "listen": {
+    "choices": [
+      "聞く",
+      "話す",
+      "書く",
+      "叫ぶ"
+    ],
+    "contexts": [
+      "Please listen to the music.",
+      "We listen the bread into slices."
+    ]
+  },
+  "people": {
+    "choices": [
+      "人々",
+      "場所",
+      "言葉",
+      "品物"
+    ],
+    "contexts": [
+      "Many people came to the concert.",
+      "A week has seven people."
+    ]
+  },
+  "early": {
+    "choices": [
+      "早い",
+      "遅い",
+      "短い",
+      "長い"
+    ],
+    "contexts": [
+      "We got up early today.",
+      "Her bag weighs three early."
+    ]
+  },
+  "travel": {
+    "choices": [
+      "旅行",
+      "買い物",
+      "散歩",
+      "引っ越し"
+    ],
+    "contexts": [
+      "We travel by train.",
+      "Please travel the milk into my glass."
+    ]
+  },
+  "office": {
+    "choices": [
+      "事務所",
+      "教室",
+      "台所",
+      "工場"
+    ],
+    "contexts": [
+      "He works in an office.",
+      "She ate an office for breakfast."
+    ]
+  },
+  "ground": {
+    "choices": [
+      "地面",
+      "雲",
+      "海",
+      "空"
+    ],
+    "contexts": [
+      "The ball fell to the ground.",
+      "We heard a loud ground from the radio."
+    ]
+  },
+  "letter": {
+    "choices": [
+      "手紙",
+      "切手",
+      "封筒",
+      "住所"
+    ],
+    "contexts": [
+      "He sent a letter to his sister.",
+      "She cooked a letter for dinner."
+    ]
+  },
+  "father": {
+    "choices": [
+      "父",
+      "祖父",
+      "兄",
+      "叔父"
+    ],
+    "contexts": [
+      "My father is my mother's husband.",
+      "The soup needs a teaspoon of father."
+    ]
+  },
+  "school": {
+    "choices": [
+      "学校",
+      "病院",
+      "駅",
+      "会社"
+    ],
+    "contexts": [
+      "Children walk to school.",
+      "She wore a school on her head."
+    ]
+  },
+  "answer": {
+    "choices": [
+      "答え",
+      "理由",
+      "質問",
+      "例"
+    ],
+    "contexts": [
+      "I know the answer to this question.",
+      "Please pour the answer into a cup."
+    ]
+  },
+  "nature": {
+    "choices": [
+      "自然",
+      "都市",
+      "歴史",
+      "文化"
+    ],
+    "contexts": [
+      "We like to spend time in nature.",
+      "She put two slices of nature on the plate."
+    ]
+  },
+  "useful": {
+    "choices": [
+      "役に立つ",
+      "難しい",
+      "危険な",
+      "重い"
+    ],
+    "contexts": [
+      "This map is useful for visitors.",
+      "The clock says it is half past useful."
+    ]
+  },
+  "person": {
+    "choices": [
+      "人",
+      "生き物",
+      "物",
+      "場所"
+    ],
+    "contexts": [
+      "Only one person was waiting.",
+      "The pencil is ten person long."
+    ]
+  },
+  "mother": {
+    "choices": [
+      "母",
+      "祖母",
+      "姉",
+      "叔母"
+    ],
+    "contexts": [
+      "The child called for his mother.",
+      "We measured a mother of flour."
+    ]
+  },
+  "black": {
+    "choices": [
+      "黒い",
+      "青い",
+      "赤い",
+      "白い"
+    ],
+    "contexts": [
+      "The cat has black fur.",
+      "The lesson lasted two black."
+    ]
+  },
+  "member": {
+    "choices": [
+      "会員",
+      "代表",
+      "観客",
+      "顧客"
+    ],
+    "contexts": [
+      "She is a member of our club.",
+      "The room is thirty member wide."
+    ]
+  },
+  "family": {
+    "choices": [
+      "家族",
+      "友人",
+      "近所",
+      "同僚"
+    ],
+    "contexts": [
+      "Our family eats dinner together.",
+      "He filled a glass with cold family."
+    ]
+  },
+  "appear": {
+    "choices": [
+      "現れる",
+      "消える",
+      "続ける",
+      "動く"
+    ],
+    "contexts": [
+      "Stars appear after dark.",
+      "Please appear the soup with a spoon."
+    ]
+  },
+  "system": {
+    "choices": [
+      "仕組み",
+      "目的",
+      "欠点",
+      "記録"
+    ],
+    "contexts": [
+      "Our heating system is broken.",
+      "I peeled a system and ate it."
+    ]
+  },
+  "think": {
+    "choices": [
+      "考える",
+      "調べる",
+      "忘れる",
+      "伝える"
+    ],
+    "contexts": [
+      "I need time to think.",
+      "She used a knife to think the apple."
+    ]
+  },
+  "begin": {
+    "choices": [
+      "始める",
+      "終える",
+      "続ける",
+      "休む"
+    ],
+    "contexts": [
+      "The game will begin soon.",
+      "We begin the water into two cups."
+    ]
+  },
+  "report": {
+    "choices": [
+      "報告",
+      "質問",
+      "許可",
+      "依頼"
+    ],
+    "contexts": [
+      "I wrote a report on the results.",
+      "She spread a report on her toast."
+    ]
+  },
+  "return": {
+    "choices": [
+      "戻る",
+      "出発する",
+      "進む",
+      "到着する"
+    ],
+    "contexts": [
+      "We will return home tomorrow.",
+      "We return the bread with a knife."
+    ]
+  }
+}

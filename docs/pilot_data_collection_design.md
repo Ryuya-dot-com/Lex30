@@ -1,15 +1,186 @@
 # Updated Lex30 Pilot Data Collection Design
 
-Status: working design for low-stakes v0.7 pilot data collection. Items marked
+## v0.8 study workflow
+
+Use the [current roadmap](pilot_readiness_roadmap.md#current-roadmap-after-the-v07-review)
+and [scoring rules](scoring_policy.md#v08-evidence). The designs below answer separate questions.
+Choose a design and specify comparisons, exclusions, precision and missing-data rules before enrollment.
+Keep real rosters, exports and ratings in protected study storage. All paths below are examples.
+
+### Allocation and single-session analysis
+
+Use a CSV with one pseudonymous `participant_id,proficiency` per learner. Preserve the
+allocation and seed privately. Randomly allocate within strata in shuffled blocks.
+Use `retest` for XX/XY/YX/YY, `norms` for X/Y or `arms` for A/B/C.
+The last partial block can differ by one assignment. The participant page never assigns a condition.
+
+```bash
+python3 tools/pilot_study.py assign retest roster.csv allocation.csv --seed 308
+python3 tools/validate_release.py listening-norm-x-v0.8
+python3 tools/run_pilot_analysis.py results/raw_exports/X1 \
+  --experiment-id listening-norm-x-v0.8 --output-dir results/analysis/X1
+```
+
+Send the assigned form from the researcher page. Keep each version, condition and
+occasion in a separate analysis directory. Replace X1 and the experiment ID above for
+each batch. Preserve the original raw filenames across ratings. Follow the
+[two-reviewer procedure](#2-review-production-and-recall-independently) using the **v0.8**
+experiment ID. Obtain ratings for production in every arm and for recall in B and C.
+Use `--production-review`, `--recall-review` and `--external-criteria` as applicable,
+always writing to a fresh analysis directory. Check the freeze verification and
+participant QC before cross-session analysis. Use completed 30-item sessions.
+Record attrition, unmatched learners and exclusions separately.
+
+### 1. Repeatability of distinct K2+ heads
+
+Repeat after 14–21 days. Pair on participant ID with distinct session IDs.
+List directories for the same occasion separated by commas. Include each learner
+once per occasion. Supply the same retained IDs in each wave.
+
+```bash
+cd results/analysis
+Rscript ../../tools/study_v08.R retest X1,Y1 X2,Y2 paired-changes.csv > repeatability.csv
+Rscript ../../tools/study_v08.R raters X1-reviewer1 X1-reviewer2 > rater-scores.csv
+cd ../..
+```
+
+Inspect XX and YY for repeatability, XY and YX for form and order effects. Form
+equivalence remains open. The differences file includes UTC calendar intervals and
+flags those outside the planned window. Analyze time of day separately if needed.
+For each sequence and score report available pairs, missing pairs, absolute
+single-measure ICC(A,1), 95% participant-bootstrap interval (2,000 draws), mean
+change, within-person error SD of change divided by √2 and descriptive limits of
+agreement. The error estimate excludes systematic drift. Inspect plots of differences
+against person means before interpreting the limits. The interval is blank with fewer
+than three pairs or fewer than 95% finite draws. Check precision before any adoption
+decision. Rater comparisons require the same session keys and two independently
+scored copies. Use agreement on categories separately.
+
+### 2. Japanese learner norms
+
+X and Y partition the 60 candidates. Each has 15 current and 15 alternative words,
+18 nouns, 8 verbs and 4 adjectives by the pool's primary labels. Each participant
+receives one form. This is a screening comparison, with differences in cue context
+and no common anchor. Both forms use local synthetic Samantha audio at 155 words
+per minute. The A/B/C recordings use the earlier Matilda voice. Do not pool voices.
+Before data collection, review the recordings, possible senses, familiarity and
+loanword effects. Record decisions in a private copy of the [pool](../tools/generated/cue_screening_pool.csv).
+
+```bash
+python3 tools/pilot_study.py assign norms roster.csv norm-allocation.csv --seed 308
+python3 tools/pilot_study.py summarize norm-allocation.csv results/analysis/norms \
+  results/analysis/X results/analysis/Y --checks checks/*.csv
+```
+
+Use one wave only. Omit the checks option when unavailable. Review each cue overall
+and within proficiency. At 80% usable slot-1 responses the planning calculation is
+60 × 50 × 3 / (30 × .80) = 375 learners. Balance and actual observed precision matter.
+Inspect assignment and usable counts separately. The two probability tables
+`p_first.csv` and `p_any.csv` can each be supplied to `--association-norms` in a
+**different** sample. Keep estimates and sample sizes together. Inspect order, group
+and lexical covariates, missing data and the roadmap flags before selecting 30.
+These screens alone cannot identify differential item functioning.
+
+### 3. Listening and report interference
+
+A ends after association. B collects a hearing report after each trial. C inserts a
+blank wait instead. Both B and C then show the same written cues in shuffled order
+for Japanese meanings. There is one play per item. Review technical failures and
+report results with and without affected participants. Do not count C as a failed
+hearing report.
+
+Calibrate C on a separate B pilot. The repository includes rehearsal timings of 3–7 s.
+The calibration command writes a proposed full C config with 30 empirical midpoint
+quantiles of positive report durations from complete, single-play trials. These are
+sampled with replacement. Total time from audio onset to report submission is a
+separate measure. Inspect outliers and the planned and actual distributions.
+Archive the earlier C config and lock before replacing the C config with the reviewed
+calibration, then regenerate and verify the lock. Keep calibrations in separate batches.
+
+```bash
+python3 tools/pilot_study.py calibrate results/analysis/B-calibration proposed-C.json
+# After accepting and installing the reviewed C config
+python3 tools/freeze_experiment.py listening-wait-v0.8
+python3 tools/validate_release.py listening-wait-v0.8
+python3 tools/pilot_study.py assign arms roster.csv arm-allocation.csv --seed 308
+Rscript tools/study_v08.R arms results/analysis/A results/analysis/B results/analysis/C \
+  "$TOKEN_MARGIN" "$TYPE_MARGIN" "$ONSET_MARGIN_MS" > results/analysis/contrasts.csv
+```
+
+Specify the three positive margins in valid tokens, distinct NJ8 K2+ heads and
+milliseconds of mean first-response onset before analysis. Plan sample size for
+the primary contrast and address multiplicity. The independent Welch two one-sided
+tests use a 90% interval strictly within the limits at α=.05. Inspect B−A, B−C and C−A.
+Results are unadjusted. Inspect strata, missing latencies and unequal exposure first.
+Rehearsal waits cannot establish matched timing. B−C also includes typing and expectation.
+
+Use the independent task link on the researcher page in separately scheduled,
+counterbalanced sessions. Append `&mode=form` (audio to four word choices),
+`&mode=dictation` (spelling), `&mode=audio_meaning` or `&mode=written_meaning`
+to fix the task. Keep the same participant ID and condition. The independent page
+downloads a CSV at the end. Archive it before closing. It has no recovery copy.
+Review the distractors and record exposure order. A four-choice response has a
+guessing component. A dictation response also depends on spelling. Familiarity
+from repeated cues can affect all comparisons.
+
+Keep one CSV per complete independent task. In a copy, enter 0 or 1 and a reviewer
+for resolved Japanese meanings. Empty scores stay missing. Explicit unknown scores
+zero. No check modifies production. Link by participant, condition and cue.
+
+```bash
+python3 tools/pilot_study.py summarize arm-allocation.csv results/analysis/arms \
+  results/analysis/A results/analysis/B results/analysis/C --checks checks/*.csv
+```
+
+Inspect matched counts, report-only and independent-only cases in the check
+summary. Compare the four independent measures separately. Technical retries in
+independent checks are excluded from these rates.
+
+### 4. Frequency robustness
+
+Split learners before model selection. Run the same scoring and criterion linkage
+on disjoint training and test sets from one experiment. Use one matched external
+row per participant. For columns named PVLT and UVLT, use the following commands.
+
+```bash
+Rscript tools/study_v08.R models results/analysis/train results/analysis/test pvlt > results/analysis/productive.csv
+Rscript tools/study_v08.R models results/analysis/train results/analysis/test uvlt > results/analysis/receptive.csv
+```
+
+Fit the seven prespecified models on common complete cases within training.
+Compare test RMSE, MAE, Pearson and Spearman correlations on common test cases.
+Check exclusions, list coverage, participant rank changes and the stability of
+results within proficiency groups. Prespecify the target and model before
+interpreting the test sample. A poorly estimated or singular fit gets no prediction.
+The criterion workbook's within-batch correlations remain descriptive.
+
+### 5. Fairness of Japanese meaning checks
+
+B and C preserve every original response before the additional questions. Review
+the [v0.8 definitions](scoring_policy.md#v08-evidence) and the Japanese choices
+and English contexts before use. Inspect selection, completion, additional unknowns,
+response time, independent meaning agreement and four scoring rules separately by
+condition, response group, cue and proficiency. The sensitivity table includes
+all responses and four format-specific estimates. Only B permits a rate of
+non-production conditional on hearing and meaning support. Report denominators.
+Compare rating agreement before adjudication. A missing judgment carries no
+independent confirmation. Investigate sparse cells and burden before changing
+the scoring rule. These are descriptive estimates, with repeated observations
+within learner and cue.
+
+## v0.7 replication design
+
+
+Use the archived design below for v0.7 pilot data collection. Items marked
 `TBD` must be confirmed for the actual batch before administration.
 
-Use separate batches for A (`listening-control-v0.7`) and B (`listening-recall-v0.7`, default).
+Use separate batches for A (`listening-control-v0.7`) and B (`listening-recall-v0.7`, original default).
 
 Use this design before collecting a larger pilot batch. The goal is to make the
 sample, inclusion rules, external criteria, and modality/order design known
 before the analysis workbook is interpreted.
 
-## Working Decisions For The Next Batch
+## Working Decisions For The v0.7 Batch
 
 | Decision Area | Working Decision |
 | --- | --- |
@@ -42,7 +213,7 @@ before the analysis workbook is interpreted.
 Required statement:
 
 ```text
-The current v0.7 listening follow-up form is a frozen pilot form for descriptive
+The archived v0.7 listening follow-up form is a frozen pilot form for descriptive
 QC, item-retention review, and low-stakes research or classroom feedback. It is
 not a validated final test and must not be used for placement, grading, or other
 high-stakes decisions.
@@ -330,6 +501,7 @@ python3 tools/compare_recall_ratings.py path/to/recall1.csv path/to/recall2.csv 
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports/B \
+  --experiment-id listening-recall-v0.7 \
   --production-review path/to/words-adjudicated.csv \
   --recall-review path/to/recall-adjudicated.csv \
   --external-criteria path/to/criteria.csv --output-dir results/analysis/B-reviewed

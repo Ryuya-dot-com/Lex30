@@ -567,6 +567,9 @@ const RESEARCHER_I18N = {
     optSubB: "Parallel Half-Form B (15 matched cues)",
     labelOrder: "Item Order / Counterbalancing",
     optOrdSeparated: "Random, separated related cues",
+    pillWait: "One play · wait after each trial · later meanings",
+    pillSingle: "One play per item", pillRehearsal: "Rehearsal waits · calibrate with B before collection",
+    pillNorm: "Screening audio · human review pending", pillChecks: "Independent checks",
     pillClarify: "Immediate report + shuffled Japanese recall + selective clarification",
     pillImmediate: "Immediate report + shuffled Japanese recall",
     optOrdFixed: "Fixed canonical order (default)",
@@ -674,6 +677,9 @@ const RESEARCHER_I18N = {
     optSubB: "平行ハーフ Form B（品詞・心理言語特性マッチ済み15語）",
     labelOrder: "提示順序・カウンターバランス",
     optOrdSeparated: "関連語の隣接を避けてランダム提示",
+    pillWait: "音声1回・各問後に待機・最後に意味再生",
+    pillSingle: "音声は各問1回", pillRehearsal: "試行用の待機時間です。収集前にB条件で調整してください",
+    pillNorm: "候補語の試行用音声・人手評価前", pillChecks: "別セッションでの独立確認",
     pillClarify: "各問直後の聞き取り確認＋日本語意味再生＋一部の回答の追加確認",
     pillImmediate: "各問直後の聞き取り確認＋順序を変えた日本語意味再生",
     optOrdFixed: "固定順序（標準）",
@@ -1031,12 +1037,22 @@ function renderSessionSummaryAndCount(config) {
     subset === "all"
       ? rt("pillCuesAll", { count: activeCount })
       : rt("pillCuesHalf", { count: activeCount, form: subset === "form_a" ? "Form A" : "Form B" }),
+    ...(config.singlePlay && config.arm !== "C" ? [rt("pillSingle")] : []),
+    ...(config.waitSource === "rehearsal" ? [rt("pillRehearsal")] : []),
+    ...(["X","Y"].includes(config.arm) ? [rt("pillNorm")] : []),
+    config.arm === "C" ? rt("pillWait") :
     config.followUp?.semantic?.clarifyKatakana ? rt("pillClarify") :
     config.followUp?.recognition?.timing === "immediate" ? rt("pillImmediate") : hasFollowUp ? rt("pillFollowUp") : rt("pillAssocOnly"),
     rt(langPillKey),
     rt("pillEstMin", { min: estMinutes })
   ];
   pillsWrap.innerHTML = "";
+  if (config.scoringVersion === "0.8") {
+    const link = document.createElement("a");
+    link.href = "checks.html?experiment=" + encodeURIComponent(config.experimentId);
+    link.textContent = rt("pillChecks");
+    pillsWrap.append(link);
+  }
   for (const label of pills) {
     const span = document.createElement("span");
     span.className = "preview-pill";
@@ -1265,6 +1281,11 @@ async function runPreflightCheck() {
     addCheck(results, config.experimentId === selectedId, "Selected version matches config", `${selectedId} -> ${config.experimentId || "-"}`);
     addCheck(results, Array.isArray(config.stimuli) && config.stimuli.length > 0, "Stimulus list is present", `${(config.stimuli || []).length} stimuli`);
 
+    if (config.followUp?.semantic?.materials) {
+      const bank = await fetchJson(config.followUp.semantic.materials);
+      addCheck(results, config.stimuli.every(w => bank[w]?.choices?.length === 4 && bank[w]?.contexts?.length === 2),
+        "Meaning check materials", config.followUp.semantic.materials);
+    }
     const freeze = await loadFreezeManifest(config, results);
     if (freeze) {
       addCheck(results, freeze.experimentId === config.experimentId, "Freeze experimentId matches config", freeze.experimentId || "-");

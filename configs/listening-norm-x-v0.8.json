@@ -1,0 +1,138 @@
+{
+  "experimentId": "listening-norm-x-v0.8",
+  "experimentVersion": "0.8.0",
+  "label": "Listening v0.8 • X — 60-cue screening • form X",
+  "mode": "listening",
+  "stimulusPresentation": "audio",
+  "stimulusSetId": "screening-x-v0.8",
+  "responseCount": 4,
+  "answerMaxLength": 30,
+  "singleWordPerResponse": true,
+  "timerSeconds": 30,
+  "advanceKey": "Space",
+  "randomizeStimuli": true,
+  "breaks": {
+    "enabled": true,
+    "associationAfterStimulusOrders": [
+      15
+    ]
+  },
+  "downloadPrefix": "lex30_results",
+  "dataExportSchemaVersion": "lex30-browser-results-v7",
+  "pilotStatus": "revision_pilot",
+  "freezeManifest": "configs/listening-norm-x-v0.8.freeze.json",
+  "instructions": "You will hear 30 English words once each. For each, add up to 4 words that come to mind, one word at a time. Write only English words.",
+  "selectionMetadata": {
+    "status": "pending_human_review",
+    "sourceCandidateFile": "tools/generated/cue_screening_pool.csv",
+    "seed": 308,
+    "reviewWarning": "Local screening only. Confirm all pronunciations, meanings and loanwords before data collection."
+  },
+  "stimuli": [
+    "office",
+    "woman",
+    "reach",
+    "friend",
+    "doctor",
+    "father",
+    "figure",
+    "parent",
+    "appear",
+    "return",
+    "school",
+    "kind",
+    "right",
+    "notice",
+    "street",
+    "black",
+    "drive",
+    "nature",
+    "country",
+    "mother",
+    "white",
+    "people",
+    "leader",
+    "ground",
+    "leave",
+    "center",
+    "build",
+    "garden",
+    "night",
+    "think"
+  ],
+  "audioBasePath": "audio/screening-v0.8",
+  "audioExtension": "mp3",
+  "audioVersion": "local-samantha-155-pilot-v0.8",
+  "audioAutoplay": true,
+  "followUp": {
+    "enabled": false,
+    "schemaVersion": "lex30-recall-v3",
+    "recognition": {
+      "enabled": false,
+      "timing": "none"
+    },
+    "semantic": {
+      "enabled": false,
+      "format": "none"
+    }
+  },
+  "stimulusOrderPolicy": "separated_random",
+  "separatedCueGroups": [
+    [
+      "black",
+      "white"
+    ],
+    [
+      "father",
+      "mother"
+    ],
+    [
+      "school",
+      "office"
+    ],
+    [
+      "parent",
+      "father",
+      "mother"
+    ],
+    [
+      "woman",
+      "people"
+    ]
+  ],
+  "scoringVersion": "0.8",
+  "arm": "X",
+  "singlePlay": true,
+  "audioFiles": {
+    "office": "audio/screening-v0.8/office.mp3",
+    "woman": "audio/screening-v0.8/woman.mp3",
+    "reach": "audio/screening-v0.8/reach.mp3",
+    "friend": "audio/screening-v0.8/friend.mp3",
+    "doctor": "audio/screening-v0.8/doctor.mp3",
+    "father": "audio/screening-v0.8/father.mp3",
+    "figure": "audio/screening-v0.8/figure.mp3",
+    "parent": "audio/screening-v0.8/parent.mp3",
+    "appear": "audio/screening-v0.8/appear.mp3",
+    "return": "audio/screening-v0.8/return.mp3",
+    "school": "audio/screening-v0.8/school.mp3",
+    "kind": "audio/screening-v0.8/kind.mp3",
+    "right": "audio/screening-v0.8/right.mp3",
+    "notice": "audio/screening-v0.8/notice.mp3",
+    "street": "audio/screening-v0.8/street.mp3",
+    "black": "audio/screening-v0.8/black.mp3",
+    "drive": "audio/screening-v0.8/drive.mp3",
+    "nature": "audio/screening-v0.8/nature.mp3",
+    "country": "audio/screening-v0.8/country.mp3",
+    "mother": "audio/screening-v0.8/mother.mp3",
+    "white": "audio/screening-v0.8/white.mp3",
+    "people": "audio/screening-v0.8/people.mp3",
+    "leader": "audio/screening-v0.8/leader.mp3",
+    "ground": "audio/screening-v0.8/ground.mp3",
+    "leave": "audio/screening-v0.8/leave.mp3",
+    "center": "audio/screening-v0.8/center.mp3",
+    "build": "audio/screening-v0.8/build.mp3",
+    "garden": "audio/screening-v0.8/garden.mp3",
+    "night": "audio/screening-v0.8/night.mp3",
+    "think": "audio/screening-v0.8/think.mp3"
+  }
+}

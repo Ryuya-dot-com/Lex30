@@ -29,6 +29,7 @@ if str(TOOLS_ROOT) not in sys.path:
 
 import freeze_experiment  # noqa: E402
 import pilot_evidence  # noqa: E402
+import evidence_v08  # noqa: E402
 import production_scoring  # noqa: E402
 import psycholinguistic  # noqa: E402
 import score_lex30  # noqa: E402
@@ -36,7 +37,7 @@ import score_lex30  # noqa: E402
 
 DEFAULT_RAW_DIR = PROJECT_ROOT / "results" / "raw_exports"
 DEFAULT_ANALYSIS_ROOT = PROJECT_ROOT / "results" / "analysis"
-DEFAULT_EXPERIMENT_ID = "listening-recall-v0.7"
+DEFAULT_EXPERIMENT_ID = "listening-recall-v0.8"
 SCORE_FIELDS = ["nj8_token_score", "bnc_coca_token_score", "ngsl_token_score"]
 BOOTSTRAP_ITERATIONS = 500
 RANDOM_SPLIT_ITERATIONS = 500
@@ -130,7 +131,9 @@ MANUAL_DECISION_VALIDATIONS = {
     "item_decision": ["retain", "revise", "replace", "drop", "uncertain"],
 }
 EXCEL_NUMERIC_FIELDS = {
-    *V07_SCORES, "valid_production_types", "within_cue_repeats", "across_cue_reuses",
+    *V07_SCORES, *evidence_v08.TYPE_SCORES, "technical_retry_trials", "abnormal_exposures",
+    "play_to_report_ms", "report_rt_ms", "wait_planned_ms", "wait_actual_ms", "cue_delta", "types_without_cue",
+    "first_valid", "exposures", "p_first", "p_any", "first_entropy", "check_probability", "valid_production_types", "within_cue_repeats", "across_cue_reuses",
     "extended_k2_tokens", "pending_tokens", "meaning_pending",
     "clarification_order", "clarification_rt_ms", "clarifications_required", "clarifications_unknown",
     *(prefix + name for prefix in ("rank_change_", "rank_n_") for name in production_scoring.RANK_COMPARISONS),
@@ -430,6 +433,10 @@ DATA_DICTIONARY_ROWS = [
     ["Review_Items", "document_manual_override", "A manual override has already been applied; retain an audit note."],
     ["Item_Summary", "stimulus_qc_status", "`review` when item-level timing, response, or audio flags are present."],
     ["Item_Summary", "inspect_before_final_form", "Review the stimulus before treating it as final-form evidence."],
+    ["Trial_Evidence", "cue_delta", "Distinct eligible NJ8 K2+ heads lost when the entire cue is omitted. Contributions are nonadditive."],
+    ["Cue_Review", "first_valid", "Valid slot-1 responses among complete single-play exposures."],
+    ["Association_Probabilities", "p_first", "First responses divided by valid first responses for the cue."],
+    ["Association_Probabilities", "p_any", "Exposures with the response at least once divided by all retained exposures."],
     ["Psychometrics", "split_half_odd_even_spearman_brown", "Odd/even split-half reliability adjusted with the Spearman-Brown formula."],
     ["Psychometrics", "*_ci95_low / *_ci95_high", "Bootstrap or random-split 95% interval; descriptive pilot diagnostic only."],
     ["Psychometrics", "lowest_item_rest_stimulus", "Cue with the lowest item-rest correlation for that score field."],
@@ -666,9 +673,10 @@ def followup_metrics(rows: list[dict[str, str]]) -> dict[str, Any]:
         "mean_response_confidence": mean(numeric_field_values(rows, "ResponseConfidence")),
         "japanese_meaning_items": nonempty_field_count(rows, "JapaneseMeaning"),
     }
-    if rows and rows[0].get("RecognitionTiming") == "immediate":
+    if rows and rows[0].get("RecognitionTiming") in ("immediate","wait"):
         metrics["meaning_unknown_items"] = sum(parse_bool(r.get("MeaningUnknown")) for r in rows)
-        metrics["heard_word_items"] = nonempty_field_count(rows, "HeardWord")
+        if rows[0]["RecognitionTiming"] == "immediate":
+            metrics["heard_word_items"] = nonempty_field_count(rows, "HeardWord")
         return metrics
     for prefix in ("Collocation", "Category", "Synonym", "Antonym"):
         metrics.update(probe_summary(rows, prefix))
@@ -1019,7 +1027,7 @@ def write_decision_summary_sheet(
         [
             ["Review_Items", "Token-level manual review", "Check high-priority rows before final scoring."],
             ["Item_Summary", "Stimulus-level timing and response QC", "Use for pilot item-retention decisions."],
-            ["Psychometrics", "Pilot reliability and distribution diagnostics", "Descriptive only; not validation evidence by itself."],
+            ["Psychometrics", "Token score reliability and distribution diagnostics", "Descriptive only; not validation evidence by itself."],
             ["Item_Diagnostics", "Cue-level item-total/item-rest diagnostics", "Use for pilot item-retention review."],
             ["Cue_Score_Matrix", "Session-by-cue token-score matrix", "Use as input for item and reliability analyses."],
             ["Data_Dictionary", "Flag and manual-decision field definitions", "Use when documenting analysis decisions."],
@@ -1121,7 +1129,7 @@ def write_readme_sheet(
             else []
         ),
         ["Item_Summary", "Stimulus-level response, timing, and audio-play QC."],
-        ["Psychometrics", "Descriptive pilot reliability and score-distribution diagnostics."],
+        ["Psychometrics", "Descriptive token score reliability and score-distribution diagnostics."],
         ["Cue_Score_Matrix", "Cue-level token scores by analysis session."],
         ["Multifaceted", "6-dimension productive vocabulary profile (sophistication, fluency, clang, exploration, abstractness, cue evidence)."],
         *([["Trial_Evidence", "Observed position, output and available cue checks."],
@@ -1216,6 +1224,9 @@ def write_analysis_workbook(
     if "trial_evidence_csv" in outputs:
         write_csv_sheet(workbook, title="Trial_Evidence", path=outputs["trial_evidence_csv"])
         write_csv_sheet(workbook, title="Cue_Screening", path=outputs["cue_screening_csv"])
+    if "norm_pairs_csv" in outputs:
+        write_csv_sheet(workbook, title="Association_Probabilities", path=outputs["norm_pairs_csv"])
+        write_csv_sheet(workbook, title="Cue_Review", path=outputs["norm_cues_csv"])
     write_csv_sheet(workbook, title="Summary", path=outputs["summary_csv"])
     write_csv_sheet(workbook, title="Scored_Tokens", path=outputs["scored_csv"])
     write_json_sheet(workbook, title="Manifest", path=outputs["analysis_manifest_json"])
@@ -1620,7 +1631,7 @@ def analyze_external_criteria(
     for criterion_field in external_numeric_fields:
         criterion_column = criterion_column_name(criterion_field)
         for score_field, score_label in EXTERNAL_SCORE_FIELDS + [
-            (field, label) for field, label in V07_SCORES.items() if field in summary_fields
+            (field, label) for field, label in {**V07_SCORES, **evidence_v08.TYPE_SCORES}.items() if field in summary_fields
         ]:
             pairs = []
             for row in matched_rows:
@@ -2135,11 +2146,27 @@ def write_multifaceted_summary(
                 result.update({k: v for k, v in summary.items() if k not in score_lex30.SUMMARY_FIELDS})
             result["trials"] = len(evidence)
             result["completed"] = all(r.get("CompletedAt") for r in s_raw_rows)
+            if result["experiment_id"] in evidence_v08.EXPERIMENTS:
+                result.update(completed_at=_mode_val("CompletedAt"),technical_retry_trials=sum(t["technical_retries"]>0 for t in evidence),
+                              abnormal_exposures=sum(not t["exposure_ok"] for t in evidence),
+                              wait_source=_mode_val("WaitSource"))
+                for field in ("wait_actual_ms", "wait_planned_ms", "report_rt_ms", "play_to_report_ms"):
+                    result["mean_"+field] = mean([float(t[field]) for t in evidence if t[field] != ""])
+                if _mode_val("RecognitionTiming") != "none":
+                    outcomes = Counter(t["meaning_outcome"] for t in evidence)
+                    for status in ("supported","unsupported","indeterminate","incomplete"):
+                        result["meaning_"+status+"_count"] = outcomes[status]
+                    for rule in ("supported","strict","inclusive","explanation","adjudicated"):
+                        observed = [t["meaning_"+rule] for t in evidence if t["meaning_"+rule] != ""
+                                    and t["meaning_outcome"] != "incomplete"]
+                        result["meaning_"+rule+"_n"] = len(observed)
+                        result["meaning_"+rule+"_percent"] = pilot_evidence.pct(sum(observed),len(observed))
             if _mode_val("RecognitionTiming") == "immediate":
                 result.update(pilot_evidence.nonproduction(evidence))
                 result["identification_n"] = sum(t["audio_ok"] for t in evidence)
                 result["identification_percent"] = pilot_evidence.pct(sum(t["identified"] for t in evidence), result["identification_n"])
-                result["meaning_supported_percent"] = percent(sum(t["meaning_supported"] for t in evidence), n_items)
+                if "meaning_supported_n" not in result:
+                    result["meaning_supported_percent"] = percent(sum(t["meaning_supported"] for t in evidence), n_items)
         else:
             result.update({
                 "heard_exact_items": heard_exact_count if has_followup else "",
@@ -2745,7 +2772,7 @@ def make_report(
             return round(statistics.fmean(vals), digits) if vals else "-"
 
         if "candidate_k2_types" in multifaceted_rows[0]:
-            lines.extend(["", "## v0.7 production and uncertainty", ""])
+            lines.extend(["", "## Production and uncertainty", ""])
             metrics = {**V07_SCORES, "nj8_token_score": "Historical NJ8 tokens",
                        "pending_tokens": "Pending tokens", "subtlex_covered_tokens": "Tokens with frequency data"}
             if "known_cues" in multifaceted_rows[0]:
@@ -2755,6 +2782,17 @@ def make_report(
                                known_cues="Supported cues", known_unresolved="Unresolved production",
                                k2_nonproduction_lower="Non-production lower bound (%)",
                                k2_nonproduction_upper="Non-production upper bound (%)")
+            if "majority_k2_heads" in multifaceted_rows[0]:
+                metrics.pop("meaning_pending",None)
+                metrics.update(evidence_v08.TYPE_SCORES,technical_retry_trials="Trials with retries",
+                               abnormal_exposures="Trials with playback issues")
+                if "meaning_indeterminate_count" in multifaceted_rows[0]:
+                    metrics.update(meaning_supported_count="Supported meanings",
+                                   meaning_unsupported_count="Unsupported meanings",
+                                   meaning_indeterminate_count="Indeterminate meanings",
+                                   meaning_incomplete_count="Incomplete meanings")
+                lines.append("Alpha and split-half statistics apply to additive token scores only. "
+                             "Estimate absolute agreement of distinct-head scores on paired sessions.")
             lines.extend(markdown_table(["Measure", "Mean across available sessions"],
                                         [[label, _mf_mean(field)] for field, label in metrics.items()]))
             lines.extend(["", "Bounds vary unresolved outcomes and are not confidence intervals."])
@@ -3051,6 +3089,7 @@ def make_manifest(
 ) -> None:
     script_paths = [
         TOOLS_ROOT / "pilot_evidence.py",
+        TOOLS_ROOT / "evidence_v08.py",
         TOOLS_ROOT / "psycholinguistic.py",
         TOOLS_ROOT / "production_scoring.py",
         TOOLS_ROOT / "compare_recall_ratings.py",
@@ -3070,6 +3109,8 @@ def make_manifest(
         DEFAULT_JAPANESE_GLOSSES_PATH,
         DEFAULT_PARALLEL_HALVES_PATH,
     ]
+    if "recall_rating_csv" in outputs and "norm_pairs_csv" in outputs:
+        data_paths.append(PROJECT_ROOT / "configs/meaning-checks-v0.8.json")
     data_paths.extend(p for p in (*other_inputs, review_path) if p)
     payload = {
         "schemaVersion": "lex30-pilot-analysis-v1",
@@ -3124,7 +3165,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         type=Path,
         help="Optional cue-response association norms CSV/TSV passed through to score_lex30.py.",
     )
-    parser.add_argument("--production-review", type=Path, help="Adjudicated production ratings for v0.7.")
+    parser.add_argument("--production-review", type=Path, help="Adjudicated production ratings for v0.7 or v0.8.")
     parser.add_argument("--recall-review", type=Path, help="Adjudicated trial evidence CSV for immediate reports and Japanese recall.")
     parser.add_argument("--external-criteria", type=Path, help="Optional CSV with participant/session-linked external criterion fields.")
     parser.add_argument(
@@ -3167,13 +3208,14 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(str(exc))
     batch_errors = validate_raw_rows_against_config(raw_rows, experiment_config)
     revision = experiment_config.get("pilotStatus") == "revision_pilot"
-    v07 = experiment_config.get("scoringVersion") == "0.7"
-    if args.production_review and not v07:
-        raise SystemExit("Production review requires a v0.7 experiment.")
+    v08 = experiment_config.get("scoringVersion") == "0.8"
+    reviewable = v08 or experiment_config.get("scoringVersion") == "0.7"
+    if args.production_review and not reviewable:
+        raise SystemExit("Production review requires a v0.7 or v0.8 experiment.")
     if revision and args.stimulus_subset not in {"auto", "all"}:
         raise SystemExit("Revision arms require the complete 30-cue form.")
     if args.recall_review and (not revision or not experiment_config["followUp"]["enabled"]):
-        raise SystemExit("Recall decisions require the immediate-report arm.")
+        raise SystemExit("Recall decisions require a recall arm.")
     if batch_errors and (revision or not args.allow_mixed_experiments):
         raise SystemExit(
             "Raw CSV exports do not match the selected experiment. "
@@ -3224,7 +3266,7 @@ def main(argv: list[str] | None = None) -> int:
         "--output-json",
         str(outputs["scored_json"]),
     ]
-    if v07:
+    if reviewable:
         outputs["production_csv"] = output_dir / "production_evidence.csv"
         outputs["production_rating_csv"] = output_dir / "production_rating.csv"
         scorer_args.extend(["--output-production-csv", str(outputs["production_csv"])])
@@ -3280,7 +3322,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     trials = None
     production = None
-    if v07:
+    if reviewable:
         production = read_dict_csv(outputs["production_csv"])
         rating = [{k: r[k] if k in (*production_scoring.KEY, *production_scoring.ANSWERS) else ""
                    for k in production_scoring.RATING_FIELDS} for r in production if r["source"] not in {"empty", "cue_copy"}]
@@ -3321,6 +3363,14 @@ def main(argv: list[str] | None = None) -> int:
         outputs["cue_screening_csv"] = output_dir / "cue_screening.csv"
         norms = score_lex30.load_association_norms(args.association_norms or score_lex30.DEFAULT_ASSOCIATION_NORMS_PATH)
         write_dict_csv(outputs["cue_screening_csv"], pilot_evidence.cue_screen(trials, item_diagnostic_rows, norms))
+    if v08:
+        # Avoid counting interrupted or partially recovered sessions as complete exposures.
+        complete_keys = {r["analysis_session_key"] for r in multifaceted_rows if r["completed"] and r["trials"]==expected_items}
+        pairs, cues = evidence_v08.norm_tables([t for t in trials if t["analysis_session_key"] in complete_keys],
+                                               item_diagnostic_rows)
+        for name, table in (("norm_pairs",pairs), ("norm_cues",cues)):
+            outputs[name+"_csv"] = output_dir / (name+".csv")
+            write_dict_csv(outputs[name+"_csv"], table, ["proficiency","cue"])
     write_psychometrics_summary(
         path=outputs["psychometrics_summary_csv"],
         cue_rows=cue_rows,

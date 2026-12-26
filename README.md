@@ -47,8 +47,8 @@ index.html?experiment=lex30-original-written-v1
 ```
 
 Experiment definitions live in `experiments.json`, with detailed settings under
-`configs/`. The current recommended administration version is
-`listening-recall-v0.7`. The original
+`configs/`. The [GitHub Pages pilot](https://ryuya-dot-com.github.io/Lex30/)
+and local sessions default to `listening-recall-v0.8`. The original
 written Lex30 baseline, `lex30-original-written-v1`, remains registered for
 comparison and preserves the existing 30 written cue words, 4 responses per cue,
 and 30 seconds per cue. Updated Lex30 versions are also registered:
@@ -66,7 +66,21 @@ and 30 seconds per cue. Updated Lex30 versions are also registered:
 - `updated-listening-spoken-discrete-pilot-v0.5`
 - `listening-control-v0.6` and `listening-recall-v0.6` (replication)
 - `listening-control-v0.7` (A, associations only)
-- `listening-recall-v0.7` (B, default for pilot rehearsal)
+- `listening-recall-v0.7` (B, replication)
+- `listening-control-v0.8` (A, associations only)
+- `listening-recall-v0.8` (B, immediate report, meanings and additional checks)
+- `listening-wait-v0.8` (C, waits, meanings and additional checks)
+- `listening-norm-x-v0.8` and `listening-norm-y-v0.8` (X and Y, 30 screening items each)
+
+See the [v0.8 study workflow](docs/pilot_data_collection_design.md#v08-study-workflow)
+for stratified assignment, paired retests, independent checks, equivalence tests,
+norms, criterion prediction and sensitivity to additional questions. v0.8 limits
+playback to one presentation with logged technical retries. A, B and C use the
+same 30 recordings as v0.7. C includes provisional waits until calibrated on B.
+X and Y use a separate, unreviewed synthetic voice. Review the audio, cues,
+Japanese alternatives and English contexts before learner data collection.
+Use the independent Japanese [listening and meaning tasks](checks.html) in
+separate sessions. The analysis tools use local Python and base R.
 
 Both v0.7 arms use the same 30 recordings, constrained random order, four
 written response slots and a break after item 15. B collects a heard-word
@@ -97,31 +111,31 @@ forms is a psychometrically validated final test.
 Each arm has a separate freeze file. The default is
 
 ```text
-configs/listening-recall-v0.7.freeze.json
+configs/listening-recall-v0.8.freeze.json
 ```
 
-It records the config hash, stimulus profile hash, and all 30 MP3 hashes. To
+It records the config, any profile and additional meaning materials, and all 30 MP3 hashes. To
 regenerate this reproducibility lock file after an intentional config or audio
 change:
 
 ```bash
-python3 tools/freeze_experiment.py listening-recall-v0.7
+python3 tools/freeze_experiment.py listening-recall-v0.8
 ```
 
 To verify that the frozen config and audio files still match the lock file:
 
 ```bash
-python3 tools/freeze_experiment.py listening-recall-v0.7 --verify
+python3 tools/freeze_experiment.py listening-recall-v0.8 --verify
 ```
 
 Before a formal pilot batch, run the broader release-readiness check:
 
 ```bash
 python3 tools/validate_release.py
-python3 tools/validate_release.py listening-control-v0.7
+python3 tools/validate_release.py listening-control-v0.8
 ```
 
-This checks the default v0.7 registry entry, config invariants, freeze manifest,
+This checks the default v0.8 registry entry, config invariants, freeze manifest,
 audio file presence, one-at-a-time participant UI wiring, bilingual English-only
 instructions, automatic-download wiring, researcher preflight wiring, and
 follow-up settings for the selected arm.
@@ -139,10 +153,12 @@ audio-mode timer-start marker. Listening v0.7 also records
 compatible. Version 0.7 records `RecognitionTiming`, `MeaningRecallOrder` and
 `MeaningUnknown`. It also stores the clarification flag, order, answer or
 explicit unknown, timestamps and latency separately. The JSON schema for
-v0.7 is `lex30-browser-results-v6`. The v0.6 arms retain schema v5. Use JSON as the fuller raw
+v0.7 is `lex30-browser-results-v6`. v0.8 uses `lex30-browser-results-v7`,
+adding audio errors and retries, play-to-report time, planned and actual waits,
+sampling groups and probabilities, prompt, choices and key. The v0.6 arms retain schema v5. Use JSON as the fuller raw
 archive and CSV as the spreadsheet/scoring input.
 
-All three browser views (`index.html`, `researcher.html`, and
+The three bilingual browser views (`index.html`, `researcher.html`, and
 `review_spoken.html`) can be switched between English and Japanese from the
 top-right `English / 日本語` toggle (synced via `localStorage` under
 `lex30_interface_language`, with automatic browser-locale detection and URL
@@ -223,7 +239,7 @@ for the selected version, including the appropriate `--experiment-id`:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id listening-recall-v0.7
+  --experiment-id listening-recall-v0.8
 ```
 
 By default, the pipeline stops if raw CSV metadata or stimulus words do not
@@ -252,9 +268,9 @@ It writes a timestamped folder under `results/analysis/` with:
   depth/derivational richness, and conditional K2+ non-production in B). See `python3 tools/simulate_lex30_scoring.py` for the 4-scenario
   Japanese EFL psychometric simulation benchmark comparing binary vs. secondary
   indices.
-- `trial_evidence.csv`, `slot_outcomes.csv` and `cue_screening.csv` for v0.7.
-  Both arms include `production_evidence.csv` and `production_rating.csv`.
-  B adds `recall_rating.csv`. See the [independent rating and reanalysis instructions](docs/pilot_data_collection_design.md#revision-pilot-workflow)
+- `trial_evidence.csv`, `slot_outcomes.csv` and `cue_screening.csv` for v0.7 and v0.8.
+  All these arms include `production_evidence.csv` and `production_rating.csv`.
+  B and C add `recall_rating.csv`. v0.8 adds `norm_pairs.csv` and `norm_cues.csv`. See the [independent rating and reanalysis instructions](docs/pilot_data_collection_design.md#revision-pilot-workflow)
   for `--production-review` and `--recall-review`.
 - `external_criteria_linked.csv`, if `--external-criteria` is supplied:
   participant/session summaries linked to the supplied external criterion CSV.
@@ -294,7 +310,7 @@ Then run:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id listening-recall-v0.7 \
+  --experiment-id listening-recall-v0.8 \
   --external-criteria path/to/external_criteria.csv
 ```
 
@@ -370,6 +386,8 @@ review item. This keeps API cost at zero and avoids silently changing learner
 responses. The `*_review.csv` file gives a compact list of forms to inspect
 before deciding whether any manual override is justified.
 
+The [v0.8 scoring policy](docs/scoring_policy.md#v08-evidence) adds cue omission,
+coverage, frequency comparisons and four rules for meaning evidence.
 The [v0.7 scoring policy](docs/scoring_policy.md#production-in-v07) compares
 the historical NJ8 token count with eligible distinct K2+ heads across 30
 cues, valid output and the K2+ share of valid types. It also reports reviewed

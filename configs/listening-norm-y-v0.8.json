@@ -1,0 +1,133 @@
+{
+  "experimentId": "listening-norm-y-v0.8",
+  "experimentVersion": "0.8.0",
+  "label": "Listening v0.8 • Y — 60-cue screening • form Y",
+  "mode": "listening",
+  "stimulusPresentation": "audio",
+  "stimulusSetId": "screening-y-v0.8",
+  "responseCount": 4,
+  "answerMaxLength": 30,
+  "singleWordPerResponse": true,
+  "timerSeconds": 30,
+  "advanceKey": "Space",
+  "randomizeStimuli": true,
+  "breaks": {
+    "enabled": true,
+    "associationAfterStimulusOrders": [
+      15
+    ]
+  },
+  "downloadPrefix": "lex30_results",
+  "dataExportSchemaVersion": "lex30-browser-results-v7",
+  "pilotStatus": "revision_pilot",
+  "freezeManifest": "configs/listening-norm-y-v0.8.freeze.json",
+  "instructions": "You will hear 30 English words once each. For each, add up to 4 words that come to mind, one word at a time. Write only English words.",
+  "selectionMetadata": {
+    "status": "pending_human_review",
+    "sourceCandidateFile": "tools/generated/cue_screening_pool.csv",
+    "seed": 308,
+    "reviewWarning": "Local screening only. Confirm all pronunciations, meanings and loanwords before data collection."
+  },
+  "stimuli": [
+    "thank",
+    "answer",
+    "person",
+    "family",
+    "down",
+    "group",
+    "human",
+    "useful",
+    "member",
+    "letter",
+    "agree",
+    "system",
+    "arrive",
+    "second",
+    "house",
+    "travel",
+    "course",
+    "world",
+    "early",
+    "bring",
+    "number",
+    "player",
+    "child",
+    "report",
+    "thing",
+    "health",
+    "market",
+    "begin",
+    "matter",
+    "listen"
+  ],
+  "audioBasePath": "audio/screening-v0.8",
+  "audioExtension": "mp3",
+  "audioVersion": "local-samantha-155-pilot-v0.8",
+  "audioAutoplay": true,
+  "followUp": {
+    "enabled": false,
+    "schemaVersion": "lex30-recall-v3",
+    "recognition": {
+      "enabled": false,
+      "timing": "none"
+    },
+    "semantic": {
+      "enabled": false,
+      "format": "none"
+    }
+  },
+  "stimulusOrderPolicy": "separated_random",
+  "separatedCueGroups": [
+    [
+      "member",
+      "family"
+    ],
+    [
+      "child",
+      "family"
+    ],
+    [
+      "bring",
+      "arrive"
+    ],
+    [
+      "person",
+      "human"
+    ]
+  ],
+  "scoringVersion": "0.8",
+  "arm": "Y",
+  "singlePlay": true,
+  "audioFiles": {
+    "thank": "audio/screening-v0.8/thank.mp3",
+    "answer": "audio/screening-v0.8/answer.mp3",
+    "person": "audio/screening-v0.8/person.mp3",
+    "family": "audio/screening-v0.8/family.mp3",
+    "down": "audio/screening-v0.8/down.mp3",
+    "group": "audio/screening-v0.8/group.mp3",
+    "human": "audio/screening-v0.8/human.mp3",
+    "useful": "audio/screening-v0.8/useful.mp3",
+    "member": "audio/screening-v0.8/member.mp3",
+    "letter": "audio/screening-v0.8/letter.mp3",
+    "agree": "audio/screening-v0.8/agree.mp3",
+    "system": "audio/screening-v0.8/system.mp3",
+    "arrive": "audio/screening-v0.8/arrive.mp3",
+    "second": "audio/screening-v0.8/second.mp3",
+    "house": "audio/screening-v0.8/house.mp3",
+    "travel": "audio/screening-v0.8/travel.mp3",
+    "course": "audio/screening-v0.8/course.mp3",
+    "world": "audio/screening-v0.8/world.mp3",
+    "early": "audio/screening-v0.8/early.mp3",
+    "bring": "audio/screening-v0.8/bring.mp3",
+    "number": "audio/screening-v0.8/number.mp3",
+    "player": "audio/screening-v0.8/player.mp3",
+    "child": "audio/screening-v0.8/child.mp3",
+    "report": "audio/screening-v0.8/report.mp3",
+    "thing": "audio/screening-v0.8/thing.mp3",
+    "health": "audio/screening-v0.8/health.mp3",
+    "market": "audio/screening-v0.8/market.mp3",
+    "begin": "audio/screening-v0.8/begin.mp3",
+    "matter": "audio/screening-v0.8/matter.mp3",
+    "listen": "audio/screening-v0.8/listen.mp3"
+  }
+}

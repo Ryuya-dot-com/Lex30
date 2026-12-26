@@ -1,5 +1,5 @@
 {
-  "defaultExperimentId": "listening-recall-v0.7",
+  "defaultExperimentId": "listening-recall-v0.8",
   "experiments": [
     {
       "id": "lex30-original-written-v1",
@@ -148,6 +148,56 @@
       "responseModality": "written",
       "status": "revision_pilot",
       "notes": "30 cues in constrained random order. Locked answers, immediate heard-word checks, then shuffled Japanese recall. Possible transliterations are clarified after all 30 meanings."
+    },
+    {
+      "id": "listening-control-v0.8",
+      "label": "Listening v0.8 • A — associations only",
+      "config": "configs/listening-control-v0.8.json",
+      "mode": "listening",
+      "stimulusPresentation": "audio",
+      "responseModality": "written",
+      "status": "revision_pilot",
+      "notes": "You will hear 30 English words once each. For each, add up to 4 words that come to mind, one word at a time. Write only English words."
+    },
+    {
+      "id": "listening-recall-v0.8",
+      "label": "Listening v0.8 • B — immediate report and Japanese meanings",
+      "config": "configs/listening-recall-v0.8.json",
+      "mode": "listening",
+      "stimulusPresentation": "audio",
+      "responseModality": "written",
+      "status": "revision_pilot",
+      "notes": "You will hear 30 English words once each. For each, add up to 4 words that come to mind, one word at a time. Write only English words. After each item, type the cue you heard and rate your confidence. At the end, give one Japanese meaning for each word. A few follow-up checks may ask for examples, explanations or choices."
+    },
+    {
+      "id": "listening-wait-v0.8",
+      "label": "Listening v0.8 • C — matched waits and Japanese meanings",
+      "config": "configs/listening-wait-v0.8.json",
+      "mode": "listening",
+      "stimulusPresentation": "audio",
+      "responseModality": "written",
+      "status": "revision_pilot",
+      "notes": "You will hear 30 English words once each. For each, add up to 4 words that come to mind, one word at a time. Write only English words. Wait for the next item after each response. At the end, give one Japanese meaning for each word. A few follow-up checks may ask for examples, explanations or choices."
+    },
+    {
+      "id": "listening-norm-x-v0.8",
+      "label": "Listening v0.8 • X — 60-cue screening • form X",
+      "config": "configs/listening-norm-x-v0.8.json",
+      "mode": "listening",
+      "stimulusPresentation": "audio",
+      "responseModality": "written",
+      "status": "revision_pilot",
+      "notes": "You will hear 30 English words once each. For each, add up to 4 words that come to mind, one word at a time. Write only English words."
+    },
+    {
+      "id": "listening-norm-y-v0.8",
+      "label": "Listening v0.8 • Y — 60-cue screening • form Y",
+      "config": "configs/listening-norm-y-v0.8.json",
+      "mode": "listening",
+      "stimulusPresentation": "audio",
+      "responseModality": "written",
+      "status": "revision_pilot",
+      "notes": "You will hear 30 English words once each. For each, add up to 4 words that come to mind, one word at a time. Write only English words."
     }
   ]
 }

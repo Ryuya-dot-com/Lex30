@@ -2,9 +2,14 @@
 
 Status: protocol for low-stakes pilot administration.
 
-Use `listening-recall-v0.7` for B and `listening-control-v0.7` for A.
-The commands below illustrate B. Substitute the ID and use a separate raw
-folder for A. Assign participants before opening their links.
+Use `listening-recall-v0.8` for B and `listening-control-v0.8` for A.
+Use `listening-wait-v0.8` for C. Use `listening-norm-x-v0.8` and
+`listening-norm-y-v0.8` only for screening or planned repeat administrations.
+The commands below illustrate B. Substitute the assigned ID and use separate
+folders for every arm and wave. Follow the [v0.8 study workflow](pilot_data_collection_design.md#v08-study-workflow).
+C includes rehearsal waits. Calibrate them on a separate B sample before comparison.
+Review X/Y audio, cue senses and all new meaning materials before data collection.
+The researcher page also links to separate listening and meaning checks.
 
 This protocol is for researchers and teachers who administer the current pilot
 form. The form is frozen for administration and descriptive QC, but it is not a
@@ -48,7 +53,7 @@ in the study notes.
 2. Select the administration version:
 
    ```text
-   listening-recall-v0.7
+   listening-recall-v0.8
    ```
 
 3. Click `Run Preflight Check`.
@@ -61,7 +66,7 @@ in the study notes.
 4. Verify the freeze from the command line when preparing a formal pilot batch:
 
    ```bash
-   python3 tools/freeze_experiment.py listening-recall-v0.7 --verify
+   python3 tools/freeze_experiment.py listening-recall-v0.8 --verify
    ```
 
 5. Run the local release-readiness check before the first participant in a
@@ -72,7 +77,7 @@ in the study notes.
    ```
 
    This includes the freeze verification and also checks the default registry
-   entry, v0.7 config invariants, audio file presence, participant UI wiring,
+   entry, v0.8 config invariants, audio file presence, participant UI wiring,
    bilingual English-only instructions, researcher preflight wiring, and
    condition-specific follow-up settings.
 
@@ -127,7 +132,7 @@ in the study notes.
 Use a consistent spoken or written instruction such as:
 
 ```text
-You will hear 30 English words. For each word, type up to 4 English words that
+You will hear 30 English words once each. For each word, type up to 4 English words that
 come to your mind. Add one English word at a time. You may add fewer than 4 words.
 The timer starts when the audio begins. Press Next or Space when you are ready,
 or the page will move on automatically.
@@ -138,9 +143,16 @@ Add this instruction only for B.
 ```text
 After each item, type the word you heard and indicate how clearly you heard it.
 Leave the word blank if you could not hear it. Your association answers are
-already saved. After all 30 items, give one Japanese meaning for each written
-word or select “I don't know”. After that, the test may ask you to explain
-some answers in other Japanese words. You may also select “I don't know” there.
+already saved.
+```
+
+For C, tell participants to wait after each association trial.
+Add the following for B and C.
+
+```text
+After all 30 items, give one Japanese meaning for each written word or select
+“I don't know”. You may then be asked to give an example, explain an answer,
+choose a meaning or judge a sentence. You can select “I don't know” there too.
 ```
 
 Participants may switch the interface between English and Japanese with the
@@ -164,20 +176,21 @@ activity or research tool, not as a test of grades.
    not merely when the item page appears.
 
 6. If autoplay is blocked, the participant should press the audio play control.
-   This is acceptable and is logged.
+   This is logged. Use retry only after failed playback. Record any interruption
+   and inspect retry counts and actual exposures during QC.
 
 7. If an audio file is unavailable or sounds wrong, stop the session and record a
    deviation. Do not treat that session as primary complete-case evidence without
    review.
 
-8. The listening v0.7 task offers a short break after association item 15. The
+8. The listening v0.8 task offers a short break after association item 15. The
    participant can continue when ready; do not rush or coach responses during the
    break.
 
 9. In B, the hearing report precedes each next cue and the break. Do not replay,
-   reveal or correct the word during this check. After item 30, B receives the
-   shuffled meaning prompts. After the last meaning, allow any extra explanation
-   screens to finish. Do not suggest a paraphrase. A finishes after the associations.
+   reveal or correct the word during this check. In C the wait is automatic.
+   B and C receive shuffled meaning prompts and any additional questions after
+   item 30. Do not suggest answers. A, X and Y finish after the associations.
 
 10. If the browser is closed or refreshed, download the saved browser backup if
    possible. The backup is stored only in that browser's `localStorage`.
@@ -223,7 +236,7 @@ Run the default no-GPT analysis from the repository root:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports/B \
-  --experiment-id listening-recall-v0.7
+  --experiment-id listening-recall-v0.8
 ```
 
 Use `--allow-mixed-experiments` only for diagnostic runs. Do not use mixed raw
@@ -263,10 +276,10 @@ Key boundaries:
 - Spelling is not automatically corrected.
 - GPT annotation is optional review metadata only.
 - Manual overrides require a recorded decision and rationale.
-- v0.7 requires single-word slots. Preserve any malformed exports for review.
+- v0.8 requires single-word slots. Preserve any malformed exports for review.
 - Use the [independent rating workflow](pilot_data_collection_design.md#revision-pilot-workflow)
-  for production in both arms and meaning and hearing in B.
-- v0.7 scores and follow-up outputs are descriptive pilot outputs, not
+  for production in all arms, meaning in B and C, and hearing reports only in B.
+- v0.8 scores and follow-up outputs are descriptive pilot outputs, not
   validation evidence by
   themselves.
 
@@ -281,7 +294,7 @@ If manual spelling overrides are needed, run:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports/B \
-  --experiment-id listening-recall-v0.7 \
+  --experiment-id listening-recall-v0.8 \
   --manual-overrides examples/manual_overrides.csv
 ```
 
@@ -289,7 +302,7 @@ Use GPT only when the research plan explicitly calls for optional annotation:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports/B \
-  --experiment-id listening-recall-v0.7 \
+  --experiment-id listening-recall-v0.8 \
   --with-gpt
 ```
 
@@ -299,7 +312,7 @@ If an external vocabulary/proficiency criterion is collected, link it with:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports/B \
-  --experiment-id listening-recall-v0.7 \
+  --experiment-id listening-recall-v0.8 \
   --external-criteria path/to/external_criteria.csv
 ```
 

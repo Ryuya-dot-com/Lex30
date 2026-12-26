@@ -21,6 +21,11 @@ def compare(left, right):
     else:
         fields = ("heard_decision", "meaning_decision")
         answers = ("heard_word", "japanese_meaning")
+        if "heard_word" not in sample:
+            fields = ("meaning_decision",)
+            answers = ("japanese_meaning",)
+        if "check_format" in sample:
+            answers += ("check_format","check_prompt","check_options")
         if "meaning_category" in sample:
             fields += ("meaning_category",)
             answers += ("meaning_unknown", "clarification_answer", "clarification_unknown")
@@ -28,7 +33,7 @@ def compare(left, right):
     rows = []
     for key, a in left.items():
         b = right[key]
-        if any(a[k] != b[k] for k in answers):
+        if a.keys() != b.keys() or any(a[k] != b[k] for k in answers):
             raise ValueError(f"Different raw answers for {key}")
         if a["reviewer"].strip().casefold() == b["reviewer"].strip().casefold():
             raise ValueError(f"Use independent raters for {key}")

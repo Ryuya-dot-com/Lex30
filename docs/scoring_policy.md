@@ -1,10 +1,95 @@
 # Lex30 Pilot Scoring Policy
 
-This policy covers both listening arms of v0.7 and identifies the v0.6 replication rules.
+This policy covers v0.8 with separate rules for v0.7 and v0.6 replication.
 
 This policy supports administration checks, descriptive pilot review, classroom
 diagnostic feedback, and item-retention decisions. It is not a validation claim
 and does not justify placement, grading, or high-stakes decisions.
+
+## v0.8 evidence
+
+Use the [study workflow](pilot_data_collection_design.md#v08-study-workflow) for
+allocation, independent ratings and analysis. The earlier production eligibility,
+spelling review and normalization rules still apply.
+
+### Reliability and frequency
+
+D counts distinct valid NJ8 K2+ heads over the whole session. For cue i, remove
+all of its responses and apply the same rule to the remaining occurrences.
+Report D − D(−i) and D(−i) alongside the original responses. A shared head can
+contribute zero to both cue differences. Never sum these differences or use them
+as additive items for alpha. Estimate reproducibility from repeated session totals.
+
+| Model | Predictor of the external criterion |
+| --- | --- |
+| M1 | Historical NJ8 K2+ token count, including repeats across response slots |
+| M2 | D, the candidate distinct-head score |
+| M3 | Distinct valid heads with BNC/COCA evidence beyond K1 |
+| M4 | Distinct valid heads with NGSL evidence beyond K1 |
+| M5 | Majority K2+ classification among heads covered by all three sources |
+| M6 | Mean SUBTLEX-US log frequency over covered distinct heads |
+| M7 | Valid production token count and M6 as separate linear predictors |
+
+All list-specific comparisons here use the same normalized head unit. Retain
+each source's available bands. Use the canonical NJ8 entry when available for
+classified occurrences, otherwise the lowest observed band within a source.
+Exclude missing lists from that source's denominator. A missing source cannot
+cast a majority vote. Report partial and unlisted heads, coverage and disagreements.
+A lower log frequency corresponds to a rarer head in rank comparisons. The
+reviewed extension from v0.7 remains a sensitivity measure.
+
+### Norms and hearing
+
+Inspect the complete-session and playback logs before combining data. Use each
+participant once per cue. The denominator for first-response probability and
+entropy is the number of valid first slots. Do not move a later word into an
+empty first slot. The any-of-four numerator counts each learner once for each
+head. Its denominator includes empty eligible trials. Include reviewed valid
+English words beyond NJ8. Keep pending and excluded responses separate.
+K2+ yield and item-rest are historical NJ8 token diagnostics. Item-rest uses
+the cue score against the sum of other cue scores within form. Excluded
+playback trials are flagged. Recheck with affected sessions removed.
+
+B retains the original immediate identification evidence. In C, hearing is
+unobserved and meaning is measured after the waiting condition. Independent
+four-choice identification, dictation, audio meaning and written meaning
+remain separate. Cross-checks cannot silently replace any original judgment.
+
+### Additional meaning evidence
+
+Use the A–D rubric below for the initial meaning. Ask all possible transcriptions
+and independently sample 20% of other non-unknown answers, including the three
+loanword exceptions. Do not sample explicit initial unknowns. Randomly assign
+one of four formats with equal probabilities after selection. Preserve the
+prompt, choices, answer, order, latency and unknown status. A correct choice
+or contextual judgment supplies separate recognition evidence. A clear,
+different free paraphrase may support C. An example requires human judgment.
+A circular answer or failed extra check cannot resolve C. Preserve clear
+original answers after an unsuccessful extra check.
+
+Mark an explicit initial unknown or a clearly incorrect meaning as unsupported.
+Leave ambiguous or unconfirmed responses indeterminate and interrupted trials
+incomplete. For independent adjudication enter a final category, decision,
+reviewer and reason. Use `uncertain` for insufficient evidence and reserve
+`reject` for clear errors. Reviewers in C receive no hearing fields.
+
+- Strict uses clear original non-katakana glosses.
+- Inclusive also allows the exceptions and listed katakana glosses.
+- Explanation applies the v0.7 automatic gloss and distinct-paraphrase rule to
+  the available evidence. Report the assigned format because learners with a
+  choice question had no opportunity to produce a paraphrase.
+- Adjudicated uses resolved human meaning decisions only. A blank denotes absence
+  of a resolved decision. Report adjudication coverage alongside this estimate.
+
+The main analysis uses human decisions when supplied and provisional support
+otherwise. Report the supported, unsupported and indeterminate counts separately.
+Keep the lower and upper bounds below for unresolved production. A zero denominator
+produces a blank. In the sensitivity table, the all-response rows use unit weights.
+Within a format use the inverse selection and assignment probability, 4 for
+possible transcriptions and 20 for other eligible responses. Normalize by
+the observed sum of weights for each estimate. Additional unknowns and unresolved
+ratings remain visible. The median latency is unweighted. The format estimates
+exclude initial unknowns and do not correct for missing human review.
 
 ## Primary Principle
 
@@ -99,8 +184,8 @@ proficiency before interpreting changes.
 Lex30 administration asks for up to four responses per stimulus. A response slot
 should normally contain one lexical response.
 
-For the current v0.7 pilot, the browser asks participants to add one English
-word at a time and blocks multiword responses before advancing. The v0.7 analysis rejects
+For v0.7 and v0.8, the browser asks participants to add one English
+word at a time and blocks multiword responses before advancing. Analysis of both versions rejects
 multiword slots. Legacy scoring retains the all-token path for auditability.
 
 Required safeguards:
@@ -127,7 +212,7 @@ A manual spelling override is allowed only when all of the following are true:
 - The correction does not change the response into a different plausible word.
 - The decision is recorded in `manual_overrides.csv` or workbook decision
   columns.
-- The reviewer records who made the decision and why. In v0.7 the
+- The reviewer records who made the decision and why. In v0.7 and v0.8 the
   `--manual-overrides` file needs a single word in `corrected_form` and
   a `note` with the reviewer and reason. The optional `stimulus` restricts
   a token substitution to one cue. Each rule affects all matching sessions
@@ -267,7 +352,7 @@ alone identify perceptual errors.
    unclassified material or copying the cue leaves that trial unresolved.
    Let N be all supported cues, D the count with only K1 or no answers, and
    U the unresolved count. Report the classifiable rate 100 × D / (N − U).
-   In v0.7 also report the lower bound 100 × D / N and upper bound
+   In v0.7 and v0.8 also report the lower bound 100 × D / N and upper bound
    100 × (D + U) / N. For N = 25, D = 8 and U = 3, the classifiable rate is
    36.36% and the bounds are 32–44%. These extremes describe missing
    classifications. They carry no confidence level. A zero denominator gives

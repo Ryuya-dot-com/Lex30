@@ -20,7 +20,7 @@ const root = process.cwd();
     });
     await page.goto("http://localhost/researcher.html");
     await page.waitForSelector("#copy-link:enabled", {timeout: 20000});
-    assert.match(await page.inputValue("#participant-link"), /listening-recall-v0.7/);
+    assert.match(await page.inputValue("#participant-link"), /listening-recall-v0.8/);
     assert.equal(await page.inputValue("#stimulus-order-select"), "separated_random");
     for (const [arm,version,plain] of [["recall","0.7"],["control","0.7"],["recall","0.7",true],
                                        ["recall","0.6"],["control","0.6"]]) {

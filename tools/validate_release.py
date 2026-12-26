@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ from freeze_experiment import audio_file_for, verify_freeze
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_EXPERIMENT_ID = "listening-recall-v0.7"
+DEFAULT_EXPERIMENT_ID = "listening-recall-v0.8"
 
 
 class IdCollector(HTMLParser):
@@ -76,7 +77,8 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
 
     config = load_json(config_path)
     v07 = experiment_id in {"listening-recall-v0.7", "listening-control-v0.7"}
-    revised = v07 or experiment_id in {"listening-recall-v0.6", "listening-control-v0.6"}
+    v08 = experiment_id.endswith("-v0.8")
+    revised = v08 or v07 or experiment_id in {"listening-recall-v0.6", "listening-control-v0.6"}
     expected_values = {
         "experimentId": experiment_id,
         "mode": "listening",
@@ -85,7 +87,7 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
         "timerSeconds": 30,
         "randomizeStimuli": revised,
         "singleWordPerResponse": True,
-        "dataExportSchemaVersion": "lex30-browser-results-v6" if v07 else "lex30-browser-results-v5" if revised else "lex30-browser-results-v3",
+        "dataExportSchemaVersion": "lex30-browser-results-v7" if v08 else "lex30-browser-results-v6" if v07 else "lex30-browser-results-v5" if revised else "lex30-browser-results-v3",
         "pilotStatus": "revision_pilot" if revised else "frozen_followup_pilot",
     }
     for key, expected in expected_values.items():
@@ -106,7 +108,45 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
 
     follow_up = config.get("followUp") or {}
     if revised:
-        enabled = experiment_id.startswith("listening-recall-")
+        immediate = experiment_id.startswith("listening-recall-")
+        wait = experiment_id == "listening-wait-v0.8"
+        enabled = immediate or wait
+        if v08:
+            arm = {"control":"A","recall":"B","wait":"C","norm-x":"X","norm-y":"Y"}.get(experiment_id[10:-5])
+            if not arm or config.get("arm") != arm or config.get("scoringVersion")!="0.8" or config.get("experimentVersion")!="0.8.0" or config.get("singlePlay") is not True:
+                errors.append("Invalid v0.8 arm or version")
+            if arm in ("A","B","C"):
+                baseline = load_json(PROJECT_ROOT / "configs/listening-recall-v0.7.json")
+                if any(config.get(k)!=baseline.get(k) for k in ("stimuli","audioBasePath","audioExtension",
+                           "audioVersion","audioFiles","separatedCueGroups","breaks")):
+                    errors.append("A, B and C must preserve the reference stimuli, presentation and audio")
+            if wait:
+                if config.get("waitSource") not in ("rehearsal","pilot_B") or not config.get("waitScheduleMs") or not all(
+                        type(v) is int and 0<v<=2147483647 for v in config["waitScheduleMs"]):
+                    errors.append("Invalid wait calibration")
+                if config.get("waitSource")=="pilot_B" and not config.get("calibrationTrials"):
+                    errors.append("Missing pilot B trial count")
+                if config.get("waitSource")=="rehearsal":
+                    warnings.append("C uses rehearsal waits. Calibrate with B for a study.")
+            if arm in ("X","Y"):
+                other = load_json(PROJECT_ROOT / ("configs/listening-norm-" + ("y" if arm=="X" else "x") + "-v0.8.json"))
+                with (PROJECT_ROOT / config["selectionMetadata"]["sourceCandidateFile"]).open(encoding="utf-8-sig") as fh:
+                    pool = {r["candidate"]:r for r in csv.DictReader(fh)}
+                if (set(stimuli) & set(other["stimuli"]) or set(stimuli) | set(other["stimuli"]) != set(pool)
+                        or sum(pool.get(w,{}).get("candidate_set")=="current" for w in stimuli)!=15
+                        or any(sum(pool.get(w,{}).get("wordnet_primary_pos")==tag for w in stimuli)!=n
+                               for tag,n in [("noun",18),("verb",8),("adjective",4)])
+                        or config["audioVersion"]!=other["audioVersion"]):
+                    errors.append("Expected two disjoint, balanced forms from the same screening pool and voice")
+                warnings.append("Screening forms require human review of audio and cues.")
+            if enabled:
+                policy=follow_up["semantic"]
+                bank=load_json(PROJECT_ROOT / policy["materials"])
+                if (not policy.get("clarifyKatakana") or policy.get("sampleRate")!=.2 or
+                    len(policy.get("formats",[]))!=4 or
+                    set(policy["formats"])!={"context","recognition","example","paraphrase"} or
+                    any(len(set(bank.get(w,{}).get("choices",[])))!=4 or len(bank[w]["contexts"])!=2 for w in stimuli)):
+                    errors.append("Invalid clarification policy or materials")
         if v07:
             semantic = follow_up.get("semantic", {})
             if (config.get("scoringVersion") != "0.7" or config.get("experimentVersion") != "0.7.0"
@@ -115,9 +155,10 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
                         "begin": ["スタート"], "mother": ["ママ"], "father": ["パパ"]}):
                 errors.append("Invalid v0.7 scoring or clarification protocol")
         if (config.get("stimulusOrderPolicy") != "separated_random" or not config.get("separatedCueGroups")
-                or any(follow_up.get(k, {}).get("enabled") is not enabled for k in ("recognition", "semantic"))
+                or follow_up.get("recognition", {}).get("enabled") is not immediate
+                or follow_up.get("semantic", {}).get("enabled") is not enabled
                 or follow_up.get("enabled") is not enabled or follow_up.get("probes")
-                or follow_up["recognition"].get("timing") != ("immediate" if enabled else "none")
+                or follow_up["recognition"].get("timing") != ("immediate" if immediate else "wait" if wait else "none")
                 or follow_up["semantic"].get("format") != ("japanese_recall" if enabled else "none")):
             errors.append("Invalid immediate/control protocol, order policy or unexpected probe keys")
     elif follow_up.get("enabled") is not True:
@@ -258,16 +299,12 @@ def run_node_check(errors: list[str], warnings: list[str]) -> None:
     if not node:
         warnings.append("node is not available; skipped script.js syntax check")
         return
-    result = subprocess.run(
-        [node, "--check", str(PROJECT_ROOT / "script.js")],
-        cwd=PROJECT_ROOT,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip()
-        errors.append(f"node --check script.js failed: {detail}")
+    for script in ("script.js","checks.js"):
+        result = subprocess.run([node,"--check",str(PROJECT_ROOT / script)],cwd=PROJECT_ROOT,
+                                text=True,capture_output=True,check=False)
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout).strip()
+            errors.append(f"node --check {script} failed: {detail}")
 
 
 def main(argv: list[str] | None = None) -> int:

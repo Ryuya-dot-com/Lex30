@@ -10,7 +10,7 @@ Place browser-downloaded participant CSV files there. Keep the JSON downloads as
 raw archives too if you collect them, but the scoring pipeline reads the CSV
 files.
 
-Keep the two v0.7 arms in separate folders. For a batch containing only the default immediate-report arm, run
+Separate each condition, wave and version, including v0.8 A, B, C, X and Y. Keep independent checks and rosters outside raw export folders. See the [study workflow](../docs/pilot_data_collection_design.md#v08-study-workflow). For a batch containing only the default immediate-report arm, run
 
 ```bash
 python3 tools/run_pilot_analysis.py

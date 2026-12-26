@@ -1,7 +1,10 @@
 """Descriptive cue and response-slot evidence. No change to the Lex30 token benchmark."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
 import math
+import evidence_v08
 import re
 import statistics
 import unicodedata
@@ -37,7 +40,8 @@ def validate_clarifications(ordered, policy):
     last_recall = max((r.get("FollowUpSemanticEndedAt") or "" for r in ordered.values()), default="")
     for r in ordered.values():
         word = r["Stimulus"]
-        required = policy.get("clarifyKatakana") and needs_clarification(word, r.get("JapaneseMeaning", ""), policy)
+        required = (yes(r.get("ClarificationRequired")) if "sampleRate" in policy else
+                    policy.get("clarifyKatakana") and needs_clarification(word, r.get("JapaneseMeaning", ""), policy))
         answered = bool(r.get("ClarificationEndedAt"))
         if required:
             pending.append(r)
@@ -66,7 +70,70 @@ def validate_clarifications(ordered, policy):
     return errors
 
 
+def validate_v08(row, config, bank):
+    word = row["Stimulus"]
+    arm = config["arm"]
+    done = bool(row.get("CompletedAt"))
+    def milliseconds(k):
+        return (row.get(k) or "").isdecimal()
+    if not all(milliseconds(k) for k in ("TechnicalRetries", "AudioErrorCount", "AudioPlayCount", "AudioEndedCount")):
+        return f"Missing audio audit for {word}"
+    if word not in config["stimuli"]:
+        return f"Unknown cue {word}"
+    if arm == "C":
+        if (row.get("WaitSource") != config["waitSource"] or not milliseconds("WaitPlanned(ms)")
+                or int(row["WaitPlanned(ms)"]) not in config["waitScheduleMs"]
+                or (done and not milliseconds("WaitActual(ms)"))
+                or (row.get("WaitActual(ms)") and (not milliseconds("WaitActual(ms)")
+                    or int(row["WaitActual(ms)"])+2 < int(row["WaitPlanned(ms)"])))):
+            return f"Missing or incorrect wait for {word}"
+    elif any(row.get(k) for k in ("WaitSource", "WaitPlanned(ms)", "WaitActual(ms)")):
+        return f"Unexpected wait for {word}"
+    if arm != "B":
+        if any(row.get(k) for k in ("HeardWord", "HeardConfidence", "FollowUpRecognitionStartedAt",
+                                     "FollowUpRecognitionEndedAt", "PlayToReport(ms)", "FollowUpRecognitionRT(ms)")):
+            return f"Unexpected report for {word}"
+    elif done and (not milliseconds("PlayToReport(ms)") or not milliseconds("FollowUpRecognitionRT(ms)")
+                   or not row.get("FollowUpRecognitionStartedAt") or not row.get("FollowUpRecognitionEndedAt")
+                   or int(row["PlayToReport(ms)"]) < int(row["FollowUpRecognitionRT(ms)"])):
+        return f"Missing report timing for {word}"
+    fmt = row.get("CheckFormat", "")
+    prompt = row.get("CheckPrompt", "")
+    options = row.get("CheckOptions", "")
+    key = row.get("CheckKey", "")
+    selected = yes(row.get("ClarificationRequired"))
+    if arm not in ("B", "C") or not row.get("FollowUpSemanticEndedAt"):
+        if (done and arm in ("B", "C")) or any((fmt, prompt, options, key, selected, row.get("CheckGroup"),
+                                                 row.get("CheckProbability"))):
+            return f"Unexpected or incomplete meaning check for {word}"
+        return
+    policy = config["followUp"]["semantic"]
+    value = normalize_answer(row.get("JapaneseMeaning") or "")
+    group = ("unknown" if yes(row.get("MeaningUnknown")) else "transcription" if needs_clarification(word,value,policy)
+             else "exception" if value in policy["distinctLoanwords"].get(word,[]) else "other")
+    prob = {"unknown":0, "transcription":1}.get(group, policy["sampleRate"])
+    if (row.get("CheckGroup") != group or row.get("CheckProbability") != str(prob)
+            or (prob in (0,1) and selected != bool(prob)) or (fmt not in policy["formats"] if selected else bool(fmt))):
+        return f"Incorrect selection for {word}"
+    answer = row.get("ClarificationAnswer")
+    if fmt == "recognition":
+        choices = bank[word]["choices"]
+        if prompt or sorted(options.split("|")) != sorted(choices) or key != choices[0] or (answer and answer not in choices):
+            return f"Invalid recognition choices for {word}"
+    elif fmt == "context":
+        contexts = bank[word]["contexts"]
+        if options or prompt not in contexts or key != ("yes" if prompt==contexts[0] else "no") or (answer and answer not in ("yes","no")):
+            return f"Invalid context check for {word}"
+    elif prompt or options or key:
+        return f"Unexpected choices for {word}"
+
+
 def validate_trials(rows, config):
+    v08 = config.get("scoringVersion") == "0.8"
+    bank = {}
+    if v08 and config["followUp"]["enabled"]:
+        path = Path(__file__).resolve().parents[1] / config["followUp"]["semantic"]["materials"]
+        bank = json.loads(path.read_text(encoding="utf-8"))
     errors = []
     positions = defaultdict(set)
     sessions = {}
@@ -78,14 +145,18 @@ def validate_trials(rows, config):
         if any(not str(r.get(k) or "").strip() for k in required) or r["RecognitionTiming"] != timing:
             errors.append(f"Missing identifiers or incorrect timing at row {i}")
             continue
-        if config.get("scoringVersion") == "0.7" and r.get("ExperimentVersion") != config["experimentVersion"]:
-            errors.append(f"Incorrect v0.7 experiment version at row {i}")
+        if config.get("scoringVersion") in ("0.7","0.8") and r.get("ExperimentVersion") != config["experimentVersion"]:
+            errors.append(f"Incorrect experiment version at row {i}")
+        if v08:
+            error = validate_v08(r,config,bank)
+            if error:
+                errors.append(f"{error} at row {i}")
         sid = r["ParticipantSessionId"]
         identity = (r["Participant"], r.get("_source_file"))
         if sessions.setdefault(sid, identity) != identity:
             errors.append(f"Inconsistent session metadata at row {i}")
         if (r.get("StimulusOrderPolicy") != "separated_random" or r.get("StimulusSubset") != "all"
-                or r.get("AssociationInstructionStyle") != "free" or yes(r.get("FollowUpEnabled")) != (timing == "immediate")):
+                or r.get("AssociationInstructionStyle") != "free" or yes(r.get("FollowUpEnabled")) != (timing != "none")):
             errors.append(f"Unexpected administration settings at row {i}")
         for key in ("Stimulus", "StimulusOrder", "MeaningRecallOrder"):
             v = r.get(key, "")
@@ -109,7 +180,20 @@ def validate_trials(rows, config):
         elif r.get("CompletedAt"):
             errors.append(f"Missing follow-up in a completed session at row {i}")
     for sid, ordered in sequence.items():
-        if config.get("scoringVersion") == "0.7":
+        if v08 and any(r.get("CompletedAt") for r in ordered.values()):
+            if (len(ordered)!=len(config["stimuli"]) or len({r.get("CompletedAt") for r in ordered.values()})!=1):
+                errors.append(f"Missing trials or inconsistent session completion at {sid}")
+            if timing in ("immediate","wait"):
+                last = max((r.get("StimulusEndedAt") or "" for r in ordered.values()),default="")
+                by_meaning = sorted(ordered.values(),key=lambda r:int(r.get("MeaningRecallOrder") or 0)
+                                    if (r.get("MeaningRecallOrder") or "").isdecimal() else 0)
+                for row in by_meaning:
+                    begin = row.get("FollowUpSemanticStartedAt") or ""
+                    end = row.get("FollowUpSemanticEndedAt") or ""
+                    if not begin or begin < last or end < begin:
+                        errors.append(f"Out-of-order meaning recall at {sid} for {row['Stimulus']}")
+                    last = end
+        if config.get("scoringVersion") in ("0.7","0.8"):
             errors.extend(validate_clarifications(ordered, config["followUp"]["semantic"]))
         for position, r in ordered.items():
             following = ordered.get(position + 1, {})
@@ -162,9 +246,9 @@ def read_decisions(rows):
         if key in decisions:
             raise ValueError(f"Duplicate recall decision: {key}")
         for field in ("heard_decision", "meaning_decision"):
-            if row[field] not in ("", "accept", "reject", "uncertain"):
+            if row.get(field,"") not in ("", "accept", "reject", "uncertain"):
                 raise ValueError(f"Unexpected {field}: {row[field]}")
-            if row[field] and not (row["reviewer"].strip() and row["reason"].strip()):
+            if row.get(field) and not (row["reviewer"].strip() and row["reason"].strip()):
                 raise ValueError(f"Missing reviewer or reason for {key}")
         if row.get("meaning_category", "") not in ("", "A", "B", "C", "D"):
             raise ValueError(f"Invalid meaning category for {key}")
@@ -199,6 +283,39 @@ def clarify_meaning(row, word, glosses, policy, decision, identified):
     if unknown and category != "D":
         raise ValueError(f"Explicit unknown cannot be reclassified for {word}")
     clarified = bool(explanation and not extra_unknown and explanation != original)
+    if "sampleRate" in policy:
+        fmt = row.get("CheckFormat", "")
+        check = dict(check_format=fmt, check_prompt=row.get("CheckPrompt",""), check_options=row.get("CheckOptions",""))
+        if decision and any(decision.get(k) != v for k,v in check.items()):
+            raise ValueError(f"Stale clarification format for {word}")
+        complete = yes(row.get("FollowUpCompleted"))
+        # Recognition or a yes/no judgment cannot supply a missing free explanation.
+        free = clarified and fmt in ("paraphrase","example")
+        eligible = complete and bool(original) and not unknown and (free or category != "C")
+        if md == "accept" and not eligible:
+            raise ValueError(f"Missing explanation or invalid original for {word}")
+        explained = free and fmt=="paraphrase" and meaning_status(word,explanation,False,glosses)=="exact_gloss"
+        baseline = complete and bool(original) and not unknown and auto_category in ("A","B")
+        legacy = baseline or (complete and auto_category=="C" and explained)
+        accepted = eligible and (md=="accept" if md else legacy)
+        outcome = ("incomplete" if not complete else "unsupported" if unknown or md=="reject" or category=="D"
+                   else "supported" if accepted else "indeterminate")
+        variants = dict(strict=baseline and not is_katakana(original),
+                        inclusive=baseline or (complete and required and original in glosses.get(word,())),
+                        explanation=legacy, adjudicated=(md=="accept" if md in ("accept","reject") else ""))
+        result = dict(meaning_unknown=unknown, clarification_required=yes(row.get("ClarificationRequired")),
+                      clarification_order=row.get("ClarificationOrder",""), clarification_rt_ms=row.get("ClarificationRT(ms)",""),
+                      clarification_answer=extra, clarification_unknown=extra_unknown,
+                      check_group=row.get("CheckGroup",""), check_probability=row.get("CheckProbability",""),
+                      check_correct=int(extra==row["CheckKey"]) if row.get("CheckKey") and extra else "",
+                      auto_category=auto_category, meaning_category=category, meaning_outcome=outcome,
+                      meaning_supported=accepted, known=identified and accepted, **check)
+        for rule, value in variants.items():
+            result["meaning_"+rule] = value
+            field = "known_including_katakana" if rule=="inclusive" else "known_"+rule
+            result[field] = (identified and value) if value != "" else ""
+        return result
+
     eligible = (yes(row.get("FollowUpCompleted")) and bool(original) and not unknown
                 and (clarified or (not required and category != "C")))
     if md == "accept" and not eligible:
@@ -227,7 +344,7 @@ def recall_trial(row, word, glosses, nj8, decision, policy=None):
     audio_ok = int(row.get("AudioPlayCount") or 0) > 0 and not row.get("AudioErrorAt(ms)")
     h = hearing_status(word, heard, nj8)
     m = meaning_status(word, meaning, yes(row.get("MeaningUnknown")), glosses)
-    if decision and (decision["heard_word"] != heard or decision["japanese_meaning"] != meaning):
+    if decision and (decision.get("heard_word","") != heard or decision["japanese_meaning"] != meaning):
         raise ValueError(f"Review no longer matches the raw answers for {word}")
     hd, md = decision.get("heard_decision", ""), decision.get("meaning_decision", "")
     identified = bool(heard and audio_ok and (hd == "accept" if hd else h == "exact"))
@@ -288,8 +405,12 @@ def trial_evidence(raw_rows, scored, glosses, decisions, *, config=None, product
         k2 = sum(int(t["nj8_score_token"]) for t in valid)
         state = "k2_plus" if k2 else "unresolved" if unresolved else "k1_only" if valid else "empty"
         check = {}
-        if r["RecognitionTiming"] == "immediate":
+        if r["RecognitionTiming"] in ("immediate","wait"):
             check = recall_trial(r, word, glosses, nj8, decisions.get(key, {}), policy)
+            if r["RecognitionTiming"] == "wait":
+                if check["heard_decision"]:
+                    raise ValueError("No hearing rating in wait arm")
+                check = {k:v for k,v in check.items() if not k.startswith(("heard","hearing","known","identified"))}
         if extended:
             check["extended_production"] = ("k2_plus" if "k2_plus" in extended else
                 "unresolved" if set(extended) & {"pending", "valid_unranked", "excluded"} else
@@ -297,6 +418,14 @@ def trial_evidence(raw_rows, scored, glosses, decisions, *, config=None, product
         trial = dict(**base, meaning_order=r.get("MeaningRecallOrder", ""), audio_plays=r.get("AudioPlayCount", ""),
                      first_response=valid[0]["normalized_head"] if valid and valid[0]["response_order"] == "1" else "",
                      classified_tokens=len(valid), k2_tokens=k2, production=state, **check)
+        if (config or {}).get("scoringVersion") == "0.8":
+            clean = (r["AudioPlayCount"]=="1" and r["AudioEndedCount"]=="1" and not r.get("AudioErrorAt(ms)")
+                     and r["TechnicalRetries"]=="0" and r["AudioErrorCount"]=="0")
+            trial.update(exposure_ok=clean, technical_retries=int(r["TechnicalRetries"]),
+                         audio_error_count=int(r["AudioErrorCount"]), play_to_report_ms=r.get("PlayToReport(ms)",""),
+                         report_rt_ms=r.get("FollowUpRecognitionRT(ms)",""), wait_source=r.get("WaitSource",""),
+                         wait_planned_ms=r.get("WaitPlanned(ms)",""), wait_actual_ms=r.get("WaitActual(ms)",""))
+            evidence_v08.cue_evidence(trial,[audit[(*key,str(i))] for i in range(1,5)])
         trials.append(trial)
     if set(decisions) - seen:
         raise ValueError("Recall review contains unknown trials")
@@ -307,8 +436,10 @@ def blind_review(trials):
     fields = ("analysis_session_key", "stimulus", "heard_word", "japanese_meaning")
     if trials and "clarification_answer" in trials[0]:
         fields += ("meaning_unknown", "clarification_answer", "clarification_unknown")
-    return [dict({k: t[k] for k in fields}, **({"meaning_category": ""} if "meaning_unknown" in t else {}),
-                 heard_decision="", meaning_decision="", reviewer="", reason="")
+    if trials and "check_format" in trials[0]:
+        fields += ("check_format","check_prompt","check_options")
+    return [dict({k: t[k] for k in fields if k in t}, **({"meaning_category": ""} if "meaning_unknown" in t else {}),
+                 **({"heard_decision":""} if "heard_word" in t else {}), meaning_decision="", reviewer="", reason="")
             for t in trials]
 
 
@@ -323,6 +454,9 @@ def nonproduction(trials):
         out["meaning_pending"] = sum(t["meaning_outcome"] == "pending" for t in trials)
         out["clarifications_required"] = sum(t["clarification_required"] for t in trials)
         out["clarifications_unknown"] = sum(t["clarification_unknown"] for t in trials)
+    if trials and "known_explanation" in trials[0]:
+        variants.extend([("known_explanation","_explanation","production"), ("known_adjudicated","_adjudicated","production")])
+        del out["meaning_pending"]
     for column, suffix, state_key in variants:
         known = Counter(t[state_key] for t in trials if t[column])
         n = sum(known.values()) - known["unresolved"]

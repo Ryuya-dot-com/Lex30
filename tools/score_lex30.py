@@ -34,6 +34,7 @@ TOOLS_ROOT = PROJECT_ROOT / "tools"
 if str(TOOLS_ROOT) not in sys.path:
     sys.path.insert(0, str(TOOLS_ROOT))
 import production_scoring  # noqa: E402
+import evidence_v08  # noqa: E402
 
 DATA_ROOT = PROJECT_ROOT / "tools" / "data"
 DEFAULT_NJ8_PATH = DATA_ROOT / "NJ8" / "NJ8.csv"
@@ -1553,8 +1554,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=DEFAULT_ASSOCIATION_NORMS_PATH,
         help="Optional CSV of cue-response association strengths (columns: cue, response, strength). Defaults to tools/data/lex30_association_norms.csv.",
     )
-    parser.add_argument("--production-review", type=Path, help="Adjudicated v0.7 production ratings.")
-    parser.add_argument("--output-production-csv", type=Path, help="Detailed v0.7 slot evidence.")
+    parser.add_argument("--production-review", type=Path, help="Adjudicated v0.7/v0.8 production ratings.")
+    parser.add_argument("--output-production-csv", type=Path, help="Detailed v0.7/v0.8 slot evidence.")
     parser.add_argument("--with-gpt", action="store_true", help="Add GPT annotations. Not used for rule score.")
     parser.add_argument("--gpt-model", default=os.environ.get("LEX30_GPT_MODEL", "gpt-5.5"))
     parser.add_argument("--env", type=Path, default=DEFAULT_ENV_PATH, help="Optional .env file for OPENAI_API_KEY.")
@@ -1592,13 +1593,13 @@ def main(argv: list[str] | None = None) -> int:
     association_norms = load_association_norms(args.association_norms)
     raw_rows = read_lex30_csvs(input_csvs)
     ids = {r.get("ExperimentId", "") for r in raw_rows}
-    v07 = bool(ids & production_scoring.EXPERIMENTS)
-    if v07 and any(not WORD_RE.fullmatch(r["corrected_form"]) or not r["note"] for r in manual_overrides.values()):
-        raise SystemExit("v0.7 spelling overrides require a single English word and a note documenting reviewer and reason.")
-    if v07 and len(ids) != 1:
-        raise SystemExit("Keep v0.7 arms and versions in separate batches.")
-    if not v07 and (args.production_review or args.output_production_csv):
-        raise SystemExit("Production ratings require listening v0.7.")
+    reviewable = bool(ids & (production_scoring.EXPERIMENTS | evidence_v08.EXPERIMENTS))
+    if reviewable and any(not WORD_RE.fullmatch(r["corrected_form"]) or not r["note"] for r in manual_overrides.values()):
+        raise SystemExit("v0.7/v0.8 spelling overrides require a single English word and a note documenting reviewer and reason.")
+    if reviewable and len(ids) != 1:
+        raise SystemExit("Keep v0.7/v0.8 arms and versions in separate batches.")
+    if not reviewable and (args.production_review or args.output_production_csv):
+        raise SystemExit("Production ratings require listening v0.7/v0.8.")
     scored = score_rows(
         raw_rows,
         nj8=nj8,
@@ -1659,14 +1660,14 @@ def main(argv: list[str] | None = None) -> int:
     }
 
     fields = list(SUMMARY_FIELDS)
-    if v07:
+    if reviewable:
         try:
             audit = production_scoring.evaluate(scored, summary, nj8, get_multifaceted_norms()["subtlex_us"],
-                                                args.production_review)
+                                                args.production_review, experiment_id=next(iter(ids)))
         except (KeyError, ValueError) as exc:
             raise SystemExit(f"Invalid production data: {exc}") from exc
         if not audit:
-            raise SystemExit("Empty v0.7 production batch.")
+            raise SystemExit("Empty v0.7/v0.8 production batch.")
         fields.extend(k for k in summary[0] if k not in fields)
         audit_path = args.output_production_csv or output_csv.with_name(output_csv.stem + "_production.csv")
         destinations = (output_csv, output_summary_csv, output_review_csv, output_json, audit_path)
@@ -1674,7 +1675,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("Keep production ratings outside the output path.")
         write_dict_csv(audit_path, audit, list(audit[0]))
         metadata["production_review_sha256"] = sha256_file(args.production_review) if args.production_review else None
-        metadata["scoring_policy"]["pilot_candidate"] = "v0.7 candidate_k2_types counts distinct eligible NJ8 K2+ heads. Historical token scores remain benchmarks."
+        metadata["scoring_policy"]["pilot_candidate"] = "v0.7/v0.8 candidate_k2_types counts distinct eligible NJ8 K2+ heads. Historical token scores remain benchmarks."
     write_csv(output_csv, scored)
     write_dict_csv(output_summary_csv, summary, fields)
     write_dict_csv(output_review_csv, review_rows, REVIEW_FIELDS)

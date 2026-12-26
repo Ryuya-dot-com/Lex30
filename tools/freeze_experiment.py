@@ -11,7 +11,7 @@ from typing import Any
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_EXPERIMENT_ID = "listening-recall-v0.7"
+DEFAULT_EXPERIMENT_ID = "listening-recall-v0.8"
 
 
 def sha256_file(path: Path) -> str:
@@ -64,6 +64,10 @@ def build_freeze(experiment_id: str) -> dict[str, Any]:
         },
     ]
 
+    bank = config.get("followUp",{}).get("semantic",{}).get("materials")
+    if bank:
+        path = PROJECT_ROOT / bank
+        files.append(dict(role="check_materials",path=bank,bytes=path.stat().st_size,sha256=sha256_file(path)))
     for suffix in ("_profile.json", "_profile.csv"):
         profile_path = config_path.with_name(f"{config_path.stem}{suffix}")
         if profile_path.exists():

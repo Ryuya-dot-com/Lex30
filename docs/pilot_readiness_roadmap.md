@@ -1,14 +1,72 @@
 # Updated Lex30 Pilot Readiness Roadmap
 
 The next low-stakes Japanese EFL pilot measures English words produced in timed
-association to spoken cues. The v0.7 pilot builds on the two v0.6 arms. Keep all earlier
+association to spoken cues. v0.8 adds validation experiments to the v0.7 pilot. Keep all earlier
 forms available for replication and use a separate directory per experiment. Frozen files preserve materials. Placement,
 grading and individual diagnoses remain outside the study scope. Keep v0.4 for historical replication only.
 
-## Roadmap after the v0.6 review
+## Current roadmap after the v0.7 review
+
+The issue numbers in this section refer to the v0.7 review. v0.8 is the
+[research pilot on GitHub Pages](https://ryuya-dot-com.github.io/Lex30/researcher.html).
+Use [the v0.8 study workflow](pilot_data_collection_design.md#v08-study-workflow).
+The order below reflects implementation priority. Keep v0.7 intact for replication.
+
+| Priority | Issue | v0.8 software | Evidence required for adoption |
+| --- | --- | --- | --- |
+| 1 | 1. Reliability of distinct heads | Compute D on each whole session, and D minus D without each cue. Link repeat sessions and compare XX, YY, XY, YX separately. Report absolute single-measure ICC with 95% interval, measurement error, bias and paired differences. Keep alpha and split halves labelled as token-only. | Randomize sequence, repeat after roughly 2–3 weeks and plan precision. Inspect drift, form effects and interval bounds. ICC .80 is a provisional planning target only. |
+| 2 | 5. Japanese EFL norms | Screen 60 candidates in two complementary 30-cue forms. Balance exposure within proficiency stratum. Estimate first and any-of-four probabilities, entropy, dominance, empty trials, independent hearing and meaning checks, unique contribution and K2+ yield. Include reviewed English responses beyond NJ8. | Review voice, senses, loanwords and item effects. For 50 usable first responses per cue per stratum, three strata and 80% yield, plan about 375 participants. Revisit precision. Review identification or meaning below 90%, dominance ≥50%, empty above 10%, token item-rest below .20 and bottom-quartile entropy, contribution or yield. These flags do not establish DIF or mandate removal. |
+| 3 | 2. Listening interference | Single-play A, immediate report B and wait-matched C, with later meanings for B and C. Record technical retries, actual waits and delay from play to report. Link separate listening and written checks. Test equivalence of output, distinct K2+ and first onset with prespecified margins. | Calibrate C on pilot B. Power the contrasts separately. Examine retry sensitivity. Require 90% intervals inside meaningful limits. B versus C includes typing and anticipation. Consider A for production if B changes performance. |
+| 4 | 3. Frequency robustness | Compare token benchmark, three list-specific type scores, majority on comparable heads, continuous type frequency and an output-plus-frequency model. Report missing coverage, disagreements, ranks, retest and independent criterion evidence. | Prespecify primary models and validate on unseen learners with productive and receptive criteria. Inspect subgroup stability. No automatic winner. |
+| 5 | 4. Fairness of clarification | Sample ordinary answers and loanword exceptions with known probability alongside all possible transcriptions. Compare paraphrase, example, context and recognition separately. Preserve the first answer, uncertainty and independent ratings. | Compare strict, inclusive, explanation and adjudicated results by cue, proficiency and response group. Use sampling weights for population estimates and check against independent meanings. Test for differential burden. |
+
+### v0.8 local verification
+
+The five software changes above are implemented. Browser rehearsals completed all 30 trials
+in A, B, C, X and Y. The completed JSON backups reproduced all populated listening fields
+in the corresponding CSVs. The four independent checks completed 30 trials each.
+The browser tests also covered failed playback, technical retry, prevention of early
+advance, researcher preflight and earlier v0.6 and v0.7 conditions.
+
+The Python regression suite passed 39 tests. Simulated batches exercised cross-form
+aggregation, dual ratings and reanalysis, wait calibration, paired changes and all seven
+criterion models. Base R controls checked absolute agreement under systematic drift,
+pairwise missingness, equivalence, retry exclusion and disjoint training and test IDs.
+All five v0.8 material locks and four older listening locks passed local verification.
+These checks establish software behavior. Learner evidence and material review remain open.
+
+To repeat the checks, use Python with the project dependencies, base R, and Node with
+Playwright and Chromium available. Run from the repository root.
+
+```bash
+python3 -m unittest discover -s tools -p 'test_*.py'
+Rscript tools/test_study_v08.R
+node tools/test_recall_browser.cjs
+node tools/test_v08_browser.cjs
+for form in control recall wait norm-x norm-y
+do
+  python3 tools/validate_release.py "listening-$form-v0.8"
+done
+```
+
+### Adoption decisions
+
+v0.9 selects a provisional 30 using reviewed learner norms. Freeze the chosen audio, scoring unit,
+administration and primary comparisons before independent validation for v1.0.
+No placement, grading or individual diagnosis is supported by these engineering checks.
+
+Research informing the design includes [Lex30 reliability](https://doi.org/10.1177/0265532209354771),
+[ICC selection](https://doi.org/10.1016/j.jcm.2016.02.012),
+[phonological vocabulary](https://doi.org/10.1111/lang.12668),
+[frequency measures](https://doi.org/10.1016/j.system.2013.08.002),
+[loanword effects](https://doi.org/10.1080/15434303.2016.1210611) and
+[meaning recognition and recall](https://doi.org/10.1177/02655322231162853).
+The specific thresholds, wait schedule and sampling policy are local design choices.
+
+## Historical roadmap after the v0.6 review
 
 The issue numbers below refer to the review of v0.6. The v0.6 work is recorded separately below.
-The local default is v0.7 B. Publication, learner data collection and final score selection are separate decisions.
+The v0.7 default was B. Publication, learner data collection and final score selection are separate decisions.
 
 | Milestone | Review issue | Change and acceptance criterion |
 | --- | --- | --- |
@@ -46,7 +104,7 @@ The revisions draw on [original cue criteria](https://doi.org/10.1016/S0346-251X
 [association task validation](https://doi.org/10.1017/S0272263121000164).
 Thresholds, timing and control conditions are local pilot decisions.
 
-## Current Status
+## v0.7 baseline and continuing safeguards
 
 Local v0.7 checks cover both 30-cue arms, B with and without clarification,
 the two v0.6 flows, backup recovery, repeated heads in 120 slots, off-list
@@ -110,8 +168,7 @@ before adding more implementation or collecting larger samples.
 
 Working decision for the next pilot:
 
-- Use `listening-recall-v0.7` as the revised pilot and
-  `listening-control-v0.7` as its association-only comparator.
+- Use v0.8 B as the rehearsal default. Assign A, B or C explicitly for comparisons and X or Y separately for the norms study.
 - Treat `updated-written-easycue-posbalanced-pilot-v0.3` as a comparison or
   development form until its own status, administration design, and validation
   plan are documented.
@@ -205,8 +262,8 @@ Goal: write a stable scoring specification before interpreting pilot scores.
 Pilot policy now documented in `docs/scoring_policy.md`:
 
 1. Multiword answer slots.
-   The current v0.7 browser asks participants to add one English word at a time
-   and blocks multiword advance. v0.7 rejects multiword slots in analysis.
+   The v0.7 and v0.8 browser asks participants to add one English word at a time
+   and blocks multiword advance. Both versions reject multiword slots in analysis.
    Historical forms retain multiword counts and sensitivity checks.
 
 2. Spelling and typo handling.
@@ -297,7 +354,7 @@ Design tasks:
    pilot as item/QC evidence only.
 
 3. Order effects.
-   Use constrained random order in both v0.6 and v0.7 arms. Inspect actual presentation
+   Use constrained random order in v0.6, v0.7 and v0.8. Inspect actual presentation
    position and response slot separately from canonical cue identity.
 
 4. Modality comparison.
@@ -320,8 +377,10 @@ Goal: turn pilot data into evidence for item retention and score interpretation.
 Implemented diagnostics:
 
 - Cue-by-session score matrix.
-- Descriptive Cronbach-alpha diagnostics for complete sessions.
-- Odd/even split-half reliability with Spearman-Brown adjustment.
+- Paired absolute agreement and measurement error for session-level distinct heads.
+- Per-cue deletion effects, conditional on the rest of that session.
+- Descriptive Cronbach-alpha diagnostics for complete token score matrices.
+- Odd/even token split-half reliability with Spearman-Brown adjustment.
 - Random-split and bootstrap split-half reliability intervals.
 - Bootstrap CIs for mean total score and alpha.
 - Cue-level `item_diagnostics.csv` with item-total and item-rest correlations.

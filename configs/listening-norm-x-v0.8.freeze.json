@@ -1,0 +1,282 @@
+{
+  "schemaVersion": "lex30-freeze-v1",
+  "frozenAt": "2026-12-26T09:01:31.224305+00:00",
+  "experimentId": "listening-norm-x-v0.8",
+  "experimentVersion": "0.8.0",
+  "label": "Listening v0.8 • X — 60-cue screening • form X",
+  "registryEntry": {
+    "id": "listening-norm-x-v0.8",
+    "label": "Listening v0.8 • X — 60-cue screening • form X",
+    "config": "configs/listening-norm-x-v0.8.json",
+    "mode": "listening",
+    "status": "revision_pilot"
+  },
+  "mode": "listening",
+  "stimulusPresentation": "audio",
+  "stimulusSetId": "screening-x-v0.8",
+  "stimulusCount": 30,
+  "responseCount": 4,
+  "timerSeconds": 30,
+  "randomizeStimuli": true,
+  "audioBasePath": "audio/screening-v0.8",
+  "audioExtension": "mp3",
+  "audioVersion": "local-samantha-155-pilot-v0.8",
+  "audioAutoplay": true,
+  "stimuli": [
+    "office",
+    "woman",
+    "reach",
+    "friend",
+    "doctor",
+    "father",
+    "figure",
+    "parent",
+    "appear",
+    "return",
+    "school",
+    "kind",
+    "right",
+    "notice",
+    "street",
+    "black",
+    "drive",
+    "nature",
+    "country",
+    "mother",
+    "white",
+    "people",
+    "leader",
+    "ground",
+    "leave",
+    "center",
+    "build",
+    "garden",
+    "night",
+    "think"
+  ],
+  "files": [
+    {
+      "role": "experiment_config",
+      "path": "configs/listening-norm-x-v0.8.json",
+      "bytes": 3760,
+      "sha256": "bdfdc6f02dd407bfdf432fe4f784174b6255e17e5d8f7c114de475276dc85592"
+    }
+  ],
+  "audioFiles": [
+    {
+      "order": 1,
+      "stimulus": "office",
+      "path": "audio/screening-v0.8/office.mp3",
+      "bytes": 13835,
+      "sha256": "15fd84ebdd6eebf97f9e138f346465b614c81453cb403f5b71f05a58227568d0"
+    },
+    {
+      "order": 2,
+      "stimulus": "woman",
+      "path": "audio/screening-v0.8/woman.mp3",
+      "bytes": 12163,
+      "sha256": "a6fbac48f9c1074e12a0f2f433e4de4cac0a7f0617cafed2e650cf4c366daeb1"
+    },
+    {
+      "order": 3,
+      "stimulus": "reach",
+      "path": "audio/screening-v0.8/reach.mp3",
+      "bytes": 12999,
+      "sha256": "aff3d8264682e8afed25cbdd223b52621587aa4258be1854725fadd10e77a229"
+    },
+    {
+      "order": 4,
+      "stimulus": "friend",
+      "path": "audio/screening-v0.8/friend.mp3",
+      "bytes": 12999,
+      "sha256": "e9b2053c4c396ca9520b002c580ffaf740bcdcbc439ce277cc726f18145ee633"
+    },
+    {
+      "order": 5,
+      "stimulus": "doctor",
+      "path": "audio/screening-v0.8/doctor.mp3",
+      "bytes": 13835,
+      "sha256": "178331c3fb287c4ee9372418a514b0e55af8bcb1ecf1e54526b193acddbb7d72"
+    },
+    {
+      "order": 6,
+      "stimulus": "father",
+      "path": "audio/screening-v0.8/father.mp3",
+      "bytes": 13417,
+      "sha256": "5313aaf1bb2e5c813c114bb21ef0eb769c2a9669527390676b3d1d25813fe5f9"
+    },
+    {
+      "order": 7,
+      "stimulus": "figure",
+      "path": "audio/screening-v0.8/figure.mp3",
+      "bytes": 14671,
+      "sha256": "cd9d5b7a38649430e40e38e3c39da46c4d1038355ae7a173c1f0a46218a2027c"
+    },
+    {
+      "order": 8,
+      "stimulus": "parent",
+      "path": "audio/screening-v0.8/parent.mp3",
+      "bytes": 12581,
+      "sha256": "94b9cc896b608ac46d7934a55512111b05f7012cdbe4439b21fca80f1a47329b"
+    },
+    {
+      "order": 9,
+      "stimulus": "appear",
+      "path": "audio/screening-v0.8/appear.mp3",
+      "bytes": 12999,
+      "sha256": "9a841bd97260768600bac9722f73f34e75da7d49e563d80a07ea9bb25384da12"
+    },
+    {
+      "order": 10,
+      "stimulus": "return",
+      "path": "audio/screening-v0.8/return.mp3",
+      "bytes": 14671,
+      "sha256": "6c8934db7749ce2b4f575109780c83e402ed8f3aaa32e06d35ef3be045c7d045"
+    },
+    {
+      "order": 11,
+      "stimulus": "school",
+      "path": "audio/screening-v0.8/school.mp3",
+      "bytes": 13417,
+      "sha256": "e153ed2d70251db879bdbf4d758e089245a421509fa08e2ee29340e79218143c"
+    },
+    {
+      "order": 12,
+      "stimulus": "kind",
+      "path": "audio/screening-v0.8/kind.mp3",
+      "bytes": 12999,
+      "sha256": "0ecce84ff5799703f34e1abf4571ddf88c5cdedc8dc02ea2647c2ee005f21140"
+    },
+    {
+      "order": 13,
+      "stimulus": "right",
+      "path": "audio/screening-v0.8/right.mp3",
+      "bytes": 11745,
+      "sha256": "0aca5ab83112358f3bb6e2222a6fb07fb74574068695fa2050962f4c7cc3ffa6"
+    },
+    {
+      "order": 14,
+      "stimulus": "notice",
+      "path": "audio/screening-v0.8/notice.mp3",
+      "bytes": 13835,
+      "sha256": "8a5c6e83dcf24b5f72b62acf49bd86759c55d1f700f4ce34e0418d91355502e6"
+    },
+    {
+      "order": 15,
+      "stimulus": "street",
+      "path": "audio/screening-v0.8/street.mp3",
+      "bytes": 14253,
+      "sha256": "43de3912b00d5e5ac04543254f2e6b8270982f87fa093d7943063546d8730bf7"
+    },
+    {
+      "order": 16,
+      "stimulus": "black",
+      "path": "audio/screening-v0.8/black.mp3",
+      "bytes": 12163,
+      "sha256": "b564529ab8b7eea9ebc41af5d83491f800d91f63a3f399468c236bfadfe60cce"
+    },
+    {
+      "order": 17,
+      "stimulus": "drive",
+      "path": "audio/screening-v0.8/drive.mp3",
+      "bytes": 12163,
+      "sha256": "3ed049b9de842535233791cfbf2cc8c940907c56e88765997955ff2323cfd026"
+    },
+    {
+      "order": 18,
+      "stimulus": "nature",
+      "path": "audio/screening-v0.8/nature.mp3",
+      "bytes": 13417,
+      "sha256": "e88c514fc41a1c54beaf3c3ca554215b8bf006fe26061ae649a220c5a0b69c87"
+    },
+    {
+      "order": 19,
+      "stimulus": "country",
+      "path": "audio/screening-v0.8/country.mp3",
+      "bytes": 12999,
+      "sha256": "39149a19f1c2569d20aa87eb0454ae3850aa1aff947363de32129da29026dc5b"
+    },
+    {
+      "order": 20,
+      "stimulus": "mother",
+      "path": "audio/screening-v0.8/mother.mp3",
+      "bytes": 11745,
+      "sha256": "6d1b740b62e87e841ec9df1de3a9d6786a89528294a92017b80283e78259ce07"
+    },
+    {
+      "order": 21,
+      "stimulus": "white",
+      "path": "audio/screening-v0.8/white.mp3",
+      "bytes": 11745,
+      "sha256": "f2825143123eb16337c4f6bd9f885c8932ecfec5a26a06faf603c3b8ebb830c6"
+    },
+    {
+      "order": 22,
+      "stimulus": "people",
+      "path": "audio/screening-v0.8/people.mp3",
+      "bytes": 12581,
+      "sha256": "5c66d3d99a9b39fd02d5e17afce12a6b89d7d62c18c0929ff4342eec8d99b176"
+    },
+    {
+      "order": 23,
+      "stimulus": "leader",
+      "path": "audio/screening-v0.8/leader.mp3",
+      "bytes": 12163,
+      "sha256": "4d949727098fc98086d8993b07b67dc63d3ca9895a028be953dc7d0028f69ced"
+    },
+    {
+      "order": 24,
+      "stimulus": "ground",
+      "path": "audio/screening-v0.8/ground.mp3",
+      "bytes": 12999,
+      "sha256": "b2cc4af38083b7e294fbb41710c57f89ef3862c840286efcc20984bbacb71d67"
+    },
+    {
+      "order": 25,
+      "stimulus": "leave",
+      "path": "audio/screening-v0.8/leave.mp3",
+      "bytes": 11327,
+      "sha256": "005e2266cd2fbf1135b22a61146aa3596e30ef52ab56e40d42aa07c652008369"
+    },
+    {
+      "order": 26,
+      "stimulus": "center",
+      "path": "audio/screening-v0.8/center.mp3",
+      "bytes": 13835,
+      "sha256": "fd4eb35935bf00fc0dd99fe85f92997b78f5c1a7456c207315c0c2f06f22cb2b"
+    },
+    {
+      "order": 27,
+      "stimulus": "build",
+      "path": "audio/screening-v0.8/build.mp3",
+      "bytes": 10910,
+      "sha256": "17feed943e8af700aa70268189a5746a46bc3d3cf82fbfc7d704706f3a76afd5"
+    },
+    {
+      "order": 28,
+      "stimulus": "garden",
+      "path": "audio/screening-v0.8/garden.mp3",
+      "bytes": 12581,
+      "sha256": "009cf0fb8735969a049fd54b74ef246ec6be994e2cfe31886c2eb889911bc5ac"
+    },
+    {
+      "order": 29,
+      "stimulus": "night",
+      "path": "audio/screening-v0.8/night.mp3",
+      "bytes": 11327,
+      "sha256": "060d81d5fb8d50cd807c73b6ab7147132ca2c529e49fd4c972faee3eb9aa8f02"
+    },
+    {
+      "order": 30,
+      "stimulus": "think",
+      "path": "audio/screening-v0.8/think.mp3",
+      "bytes": 11745,
+      "sha256": "ab3ac26e4fe018202f005b7cfaace5489d24ecd98ac29d8612ffcf04bd7ac535"
+    }
+  ],
+  "notes": [
+    "This lock file records the exact config and audio file checksums for pilot administration.",
+    "Rule-based scoring remains primary; optional GPT annotations are review metadata only.",
+    "Spelling is preserved as typed unless a researcher supplies a manual override file during scoring."
+  ]
+}

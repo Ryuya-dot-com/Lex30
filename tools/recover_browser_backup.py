@@ -14,7 +14,7 @@ from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "results" / "recovered"
-EXPECTED_SCHEMAS = {"lex30-browser-results-v2", "lex30-browser-results-v3", "lex30-browser-results-v4", "lex30-browser-results-v5", "lex30-browser-results-v6"}
+EXPECTED_SCHEMAS = {"lex30-browser-results-v2", "lex30-browser-results-v3", "lex30-browser-results-v4", "lex30-browser-results-v5", "lex30-browser-results-v6", "lex30-browser-results-v7"}
 BASE_COLUMNS = [
     "ExperimentId",
     "ExperimentVersion",
@@ -199,9 +199,10 @@ def followup_values(payload: dict[str, Any], response: dict[str, Any]) -> dict[s
     extra = record.get("clarification") or {}
     probes = semantic.get("probes") or {}
     timing = (payload.get("experiment") or {}).get("recognitionTiming", "")
+    check = semantic.get("check") or {}
     completed = bool(recognition.get("endedAt") or semantic.get("endedAt"))
-    if timing == "immediate":
-        completed = bool(recognition.get("endedAt") and semantic.get("endedAt")
+    if timing in ("immediate","wait"):
+        completed = bool((timing=="wait" or recognition.get("endedAt")) and semantic.get("endedAt")
                          and (not semantic.get("clarificationRequired") or extra.get("endedAt")))
     return {
         "FollowUpEnabled": bool((payload.get("experiment") or {}).get("followUpEnabled")),
@@ -209,6 +210,18 @@ def followup_values(payload: dict[str, Any], response: dict[str, Any]) -> dict[s
         "RecognitionTiming": timing,
         "MeaningRecallOrder": semantic.get("recallOrder", ""),
         "MeaningUnknown": semantic.get("unknown", ""),
+        "TechnicalRetries": audio_value(response,"technicalRetries"),
+        "AudioErrorCount": audio_value(response,"errorCount"),
+        "PlayToReport(ms)": recognition.get("playToReportMs",""),
+        "WaitPlanned(ms)": response.get("waitPlannedMs",""),
+        "WaitActual(ms)": response.get("waitActualMs",""),
+        "WaitSource": response.get("waitSource",""),
+        "CheckGroup": check.get("group",""),
+        "CheckProbability": check.get("probability",""),
+        "CheckFormat": check.get("format",""),
+        "CheckPrompt": check.get("prompt",""),
+        "CheckOptions": "|".join(check.get("options",[])),
+        "CheckKey": check.get("correct",""),
         "ClarificationRequired": semantic.get("clarificationRequired", ""),
         "ClarificationOrder": extra.get("order", ""),
         "ClarificationAnswer": extra.get("answer", ""),
@@ -390,8 +403,9 @@ def draft_row(
         text = form.get("text") or {}
         if draft.get("followUpStage") == "clarification":
             row["ClarificationOrder"] = draft.get("clarificationOrder", "")
-            row["ClarificationAnswer"] = "" if form.get("unknown") else text.get("japanese-meaning", "")
-            row["ClarificationUnknown"] = bool(form.get("unknown"))
+            selected = (form.get("radio") or {}).get("probe-check")
+            row["ClarificationUnknown"] = bool(form.get("unknown") or selected=="dont_know")
+            row["ClarificationAnswer"] = "" if row["ClarificationUnknown"] else selected or text.get("japanese-meaning", "")
         elif draft.get("followUpStage") == "semantic":
             row["MeaningRecallOrder"] = draft.get("meaningRecallOrder", "")
             row["JapaneseMeaning"] = "" if form.get("unknown") else text.get("japanese-meaning", "")
@@ -534,7 +548,11 @@ def main(argv: list[str] | None = None) -> int:
     manifest_json = args.manifest_json or output_dir / "recovery_manifest.json"
 
     columns = ordered_columns(answer_cols)
-    if any(p.get("schemaVersion") == "lex30-browser-results-v6" for p in valid_payloads):
+    if any(p.get("schemaVersion") == "lex30-browser-results-v7" for p in valid_payloads):
+        pos = columns.index("MeaningUnknown")+1
+        columns[pos:pos] = ["TechnicalRetries","AudioErrorCount","PlayToReport(ms)","WaitPlanned(ms)","WaitActual(ms)",
+                            "WaitSource","CheckGroup","CheckProbability","CheckFormat","CheckPrompt","CheckOptions","CheckKey"]
+    if any(p.get("schemaVersion") in ("lex30-browser-results-v6","lex30-browser-results-v7") for p in valid_payloads):
         pos = columns.index("MeaningUnknown") + 1
         columns[pos:pos] = ["ClarificationRequired", "ClarificationOrder", "ClarificationAnswer",
                             "ClarificationUnknown", "ClarificationStartedAt", "ClarificationEndedAt", "ClarificationRT(ms)"]

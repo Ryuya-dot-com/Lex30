@@ -1,0 +1,176 @@
+{
+  "experimentId": "listening-wait-v0.8",
+  "experimentVersion": "0.8.0",
+  "label": "Listening v0.8 • C — matched waits and Japanese meanings",
+  "mode": "listening",
+  "stimulusPresentation": "audio",
+  "stimulusSetId": "updated-easycue-posbalanced-pilot-30-v0.3",
+  "responseCount": 4,
+  "answerMaxLength": 30,
+  "singleWordPerResponse": true,
+  "timerSeconds": 30,
+  "advanceKey": "Space",
+  "randomizeStimuli": true,
+  "breaks": {
+    "enabled": true,
+    "associationAfterStimulusOrders": [
+      15
+    ]
+  },
+  "downloadPrefix": "lex30_results",
+  "dataExportSchemaVersion": "lex30-browser-results-v7",
+  "pilotStatus": "revision_pilot",
+  "freezeManifest": "configs/listening-wait-v0.8.freeze.json",
+  "instructions": "You will hear 30 English words once each. For each, add up to 4 words that come to mind, one word at a time. Write only English words. Wait for the next item after each response. At the end, give one Japanese meaning for each word. A few follow-up checks may ask for examples, explanations or choices.",
+  "selectionMetadata": {
+    "status": "pilot_pending_validation",
+    "sourceExperimentId": "updated-listening-easycue-posbalanced-pilot-v0.3",
+    "sourceCandidateFile": "tools/generated/stimulus_candidates.csv",
+    "seed": "updated-lex30-easycue-posbalanced-pilot-v0.3",
+    "targetNj8BandCounts": {
+      "1": 30
+    },
+    "targetWordNetPrimaryPosCounts": {
+      "noun": 18,
+      "verb": 8,
+      "adjective": 4
+    },
+    "maxNj8Rank": 1000,
+    "cueDifficultyPolicy": "All stimulus cues are NJ8 K1 with rank <= 1000, and WordNet primary-POS counts match the original Lex30 baseline.",
+    "selectionRule": "Same 30 approved audio cues as v0.3. Validate first-response diversity and K2+ yield in the target population.",
+    "reviewWarning": "This pilot is frozen for administration/QC of the follow-up format, but it is not yet a psychometrically validated final test."
+  },
+  "stimuli": [
+    "center",
+    "garden",
+    "health",
+    "doctor",
+    "white",
+    "course",
+    "number",
+    "listen",
+    "people",
+    "early",
+    "travel",
+    "office",
+    "ground",
+    "letter",
+    "father",
+    "school",
+    "answer",
+    "nature",
+    "useful",
+    "person",
+    "mother",
+    "black",
+    "member",
+    "family",
+    "appear",
+    "system",
+    "think",
+    "begin",
+    "report",
+    "return"
+  ],
+  "audioBasePath": "audio/updated-listening-easycue-posbalanced-pilot-v0.3",
+  "audioExtension": "mp3",
+  "audioVersion": "american-matilda-number-nuhmber-20260705-2358",
+  "audioAutoplay": true,
+  "followUp": {
+    "enabled": true,
+    "schemaVersion": "lex30-recall-v3",
+    "recognition": {
+      "enabled": false,
+      "timing": "wait"
+    },
+    "semantic": {
+      "enabled": true,
+      "format": "japanese_recall",
+      "clarifyKatakana": true,
+      "distinctLoanwords": {
+        "begin": [
+          "スタート"
+        ],
+        "mother": [
+          "ママ"
+        ],
+        "father": [
+          "パパ"
+        ]
+      },
+      "sampleRate": 0.2,
+      "formats": [
+        "paraphrase",
+        "example",
+        "context",
+        "recognition"
+      ],
+      "materials": "configs/meaning-checks-v0.8.json"
+    }
+  },
+  "stimulusOrderPolicy": "separated_random",
+  "separatedCueGroups": [
+    [
+      "black",
+      "white"
+    ],
+    [
+      "father",
+      "mother",
+      "member",
+      "family"
+    ],
+    [
+      "people",
+      "person"
+    ],
+    [
+      "doctor",
+      "health"
+    ],
+    [
+      "school",
+      "office"
+    ],
+    [
+      "begin",
+      "return"
+    ]
+  ],
+  "scoringVersion": "0.8",
+  "arm": "C",
+  "singlePlay": true,
+  "waitScheduleMs": [
+    3000,
+    4000,
+    5000,
+    6000,
+    7000,
+    3000,
+    4000,
+    5000,
+    6000,
+    7000,
+    3000,
+    4000,
+    5000,
+    6000,
+    7000,
+    3000,
+    4000,
+    5000,
+    6000,
+    7000,
+    3000,
+    4000,
+    5000,
+    6000,
+    7000,
+    3000,
+    4000,
+    5000,
+    6000,
+    7000
+  ],
+  "waitSource": "rehearsal"
+}

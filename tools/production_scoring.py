@@ -1,5 +1,6 @@
 """v0.7 production measures beside the historical Lex30 scores."""
 import csv
+import evidence_v08
 import statistics
 from collections import Counter, defaultdict
 
@@ -53,7 +54,7 @@ def classify(t, decision):
     return source, "pending"
 
 
-def evaluate(scored, summary, nj8, subtlex, review_path=None):
+def evaluate(scored, summary, nj8, subtlex, review_path=None, *, experiment_id=None):
     ratings = {}
     if review_path:
         with review_path.open(encoding="utf-8-sig", newline="") as f:
@@ -86,7 +87,11 @@ def evaluate(scored, summary, nj8, subtlex, review_path=None):
     if ratings:
         raise ValueError("Production review contains unknown slots")
     for result in summary:
-        result.update(summarize(groups[result["analysis_session_key"]], nj8))
+        rows = groups[result["analysis_session_key"]]
+        result.update(summarize(rows, nj8))
+        if experiment_id in evidence_v08.EXPERIMENTS:
+            result["experiment_id"] = experiment_id
+            evidence_v08.frequency_evidence(rows,result,nj8,subtlex)
     return audit
 
 
@@ -136,14 +141,17 @@ RANK_COMPARISONS = {
 def add_rank_changes(sessions, cue_count):
     """Positive changes move toward rank 1. Use the same complete cases within each pair."""
     complete = [r for r in sessions if r["completed"] and r["trials"] == cue_count]
-    for name, (alternative, reference) in RANK_COMPARISONS.items():
+    comparisons = dict(RANK_COMPARISONS)
+    if sessions and "majority_k2_heads" in sessions[0]:
+        comparisons.update({f+"_vs_candidate":(f,"candidate_k2_types") for f in evidence_v08.TYPE_SCORES})
+    for name, (alternative, reference) in comparisons.items():
         paired = [r for r in complete if r[alternative] != "" and r[reference] != ""]
 
         def midranks(field):
             values = [float(r[field]) for r in paired]
             counts = Counter(values)
             ranks, ahead = {}, 0
-            for value in sorted(counts, reverse=field != "mean_subtlex_log_frequency"):
+            for value in sorted(counts, reverse=not field.startswith("mean_subtlex")):
                 ranks[value] = ahead + (counts[value] + 1) / 2
                 ahead += counts[value]
             return [ranks[v] for v in values]
