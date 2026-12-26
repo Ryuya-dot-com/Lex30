@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "results" / "recovered"
-EXPECTED_SCHEMAS = {"lex30-browser-results-v2", "lex30-browser-results-v3", "lex30-browser-results-v4"}
+EXPECTED_SCHEMAS = {"lex30-browser-results-v2", "lex30-browser-results-v3", "lex30-browser-results-v4", "lex30-browser-results-v5"}
 BASE_COLUMNS = [
     "ExperimentId",
     "ExperimentVersion",
@@ -52,6 +53,9 @@ TAIL_COLUMNS = [
     "CompletedAssociationBreakOrders",
     "FollowUpEnabled",
     "FollowUpCompleted",
+    "RecognitionTiming",
+    "MeaningRecallOrder",
+    "MeaningUnknown",
     "FollowUpRecognitionStartedAt",
     "FollowUpRecognitionEndedAt",
     "FollowUpRecognitionRT(ms)",
@@ -193,9 +197,16 @@ def followup_values(payload: dict[str, Any], response: dict[str, Any]) -> dict[s
     recognition = record.get("recognition") or {}
     semantic = record.get("semantic") or {}
     probes = semantic.get("probes") or {}
+    timing = (payload.get("experiment") or {}).get("recognitionTiming", "")
+    completed = bool(recognition.get("endedAt") or semantic.get("endedAt"))
+    if timing == "immediate":
+        completed = bool(recognition.get("endedAt") and semantic.get("endedAt"))
     return {
         "FollowUpEnabled": bool((payload.get("experiment") or {}).get("followUpEnabled")),
-        "FollowUpCompleted": bool(recognition.get("endedAt") or semantic.get("endedAt")),
+        "FollowUpCompleted": completed,
+        "RecognitionTiming": timing,
+        "MeaningRecallOrder": semantic.get("recallOrder", ""),
+        "MeaningUnknown": semantic.get("unknown", ""),
         "FollowUpRecognitionStartedAt": recognition.get("startedAt", ""),
         "FollowUpRecognitionEndedAt": recognition.get("endedAt", ""),
         "FollowUpRecognitionRT(ms)": recognition.get("reactionTimeMs", ""),
@@ -284,7 +295,8 @@ def base_row(
         "Stimulus": response.get("stimulus", ""),
         "StimulusStartedAt": response.get("stimulusStartedAt", ""),
         "StimulusEndedAt": response.get("stimulusEndedAt", ""),
-        "ReactionTime(ms)": round(response["reactionTime"]) if isinstance(response.get("reactionTime"), (int, float)) else "",
+        # Mirror browser Math.round for nonnegative half-millisecond ties.
+        "ReactionTime(ms)": math.floor(response["reactionTime"] + 0.5) if isinstance(response.get("reactionTime"), (int, float)) else "",
         "ElapsedSinceTestStart(ms)": response.get("elapsedSinceTestStartMs", ""),
         "AdvanceTrigger": response.get("advanceTrigger", ""),
         "AutoAdvanced": response.get("autoAdvanced", ""),
@@ -364,6 +376,17 @@ def draft_row(
         answer_cols=answer_cols,
         flags=flags,
     )
+    if draft.get("phase") == "followup":
+        form = draft.get("form") or {}
+        text = form.get("text") or {}
+        if draft.get("followUpStage") == "semantic":
+            row["MeaningRecallOrder"] = draft.get("meaningRecallOrder", "")
+            row["JapaneseMeaning"] = "" if form.get("unknown") else text.get("japanese-meaning", "")
+            row["MeaningUnknown"] = bool(form.get("unknown"))
+        else:
+            row["HeardWord"] = text.get("heard-word", "")
+            if form.get("confidenceTouched"):
+                row["HeardConfidence"] = (form.get("range") or {}).get("heard-confidence", "")
     row["CompletedAt"] = ""
     row["StimulusEndedAt"] = ""
     row["ReactionTime(ms)"] = draft.get("elapsedOnItemMs", "")

@@ -28,12 +28,13 @@ if str(TOOLS_ROOT) not in sys.path:
     sys.path.insert(0, str(TOOLS_ROOT))
 
 import freeze_experiment  # noqa: E402
+import pilot_evidence  # noqa: E402
 import score_lex30  # noqa: E402
 
 
 DEFAULT_RAW_DIR = PROJECT_ROOT / "results" / "raw_exports"
 DEFAULT_ANALYSIS_ROOT = PROJECT_ROOT / "results" / "analysis"
-DEFAULT_EXPERIMENT_ID = "updated-listening-easycue-posbalanced-followup-pilot-v0.4"
+DEFAULT_EXPERIMENT_ID = "listening-recall-v0.6"
 SCORE_FIELDS = ["nj8_token_score", "bnc_coca_token_score", "ngsl_token_score"]
 BOOTSTRAP_ITERATIONS = 500
 RANDOM_SPLIT_ITERATIONS = 500
@@ -56,6 +57,9 @@ SCORE_DIAGNOSTIC_FIELDS = [
     ("ngsl_type_score", "NGSL type score"),
 ]
 EXTERNAL_SCORE_FIELDS = SCORE_DIAGNOSTIC_FIELDS + [
+    ("lexical_tokens", "Lexical output including off-list words"),
+    ("nj8_classified_tokens", "NJ8 classified output"),
+    ("nj8_k2_percent_classified", "NJ8 K2+ per classified token (%)"),
     ("nj8_polytomous_type_score", "NJ8 polytomous type score"),
     ("nj8_polytomous_type_no_clang_score", "NJ8 polytomous type no-clang score"),
     ("nj8_unique_cue_polytomous_no_clang_score", "NJ8 unique-cue polytomous no-clang score"),
@@ -117,6 +121,12 @@ MANUAL_DECISION_VALIDATIONS = {
     "item_decision": ["retain", "revise", "replace", "drop", "uncertain"],
 }
 EXCEL_NUMERIC_FIELDS = {
+    "nj8_classified_tokens", "nj8_k2_percent_classified", "known_cues", "classifiable_known_cues",
+    "k2_nonproduction_percent", "k2_nonproduction_percent_inclusive", "known_k2_plus", "known_k1_only",
+    "known_empty", "known_unresolved", "identification_percent", "first_entropy_bits", "dominance_percent",
+    "k2_yield_percent", "classified_tokens", "k2_tokens", "presentation_order", "meaning_order", "audio_plays",
+    "identification_n", "hearing_missing", "audio_issues", "replays", "trials", "meaning_supported_percent",
+    "r_ci95_low", "r_ci95_high", "partial_r", "partial_ci95_low", "partial_ci95_high", "partial_n",
     "answer_slots",
     "auto_advanced_items",
     "auto_advanced_percent",
@@ -412,7 +422,10 @@ DATA_DICTIONARY_ROWS = [
     ["Multifaceted", "clang_percent_of_lexical_tokens", "Dim 3 form reliance: share of non-repetition lexical tokens showing high orthographic/homophone overlap with the cue."],
     ["Multifaceted", "mean_chaining_index / mean_forward_flow", "Dim 4 exploration: sim(R_{k-1}, R_k) - sim(Cue, R_k) (>0 favors chaining over star retrieval) and mean semantic divergence."],
     ["Multifaceted", "mean_response_concreteness / pos_entropy_bits", "Dim 5 abstractness & morphosyntax: Brysbaert concreteness mean (lower = more abstract) and content-POS Shannon entropy."],
-    ["Multifaceted", "nj8_token_percent_given_heard_exact / productive_retrieval_gap_percent", "Dim 6 bottleneck: K2+ rate conditioned on accurate cue recognition, and share of receptively known cues yielding zero K2+ output."],
+    ["Summary", "nj8_classified_tokens / nj8_k2_percent_classified", "NJ8 in-list non-repetitions and percentage K2+ among them. Undefined ratios stay blank."],
+    ["Multifaceted", "k2_nonproduction_percent", "K1-only or empty among classifiable trials supported by identification and Japanese meaning. No inference about a specific target."],
+    ["Trial_Evidence", "heard_decision / meaning_decision", "Optional adjudication in a separate CSV with reviewer and reason. Save independent ratings separately."],
+    ["Cue_Screening", "review_flags", "Prompts for inspection only, including low N. No automatic cue substitutions."],
     ["Manual decision columns", "decision_by / decision_at", "Optional human-entered audit trail in the Excel workbook only."],
     ["Manual decision columns", "decision_note", "Optional rationale for inclusion, exclusion, correction, or item-retention decisions."],
 ]
@@ -535,6 +548,8 @@ def validate_raw_rows_against_config(raw_rows: list[dict[str, str]], config: dic
     if unexpected_stimuli:
         errors.append(f"Unexpected stimuli for selected experiment: {', '.join(unexpected_stimuli[:20])}")
 
+    if config.get("pilotStatus") == "revision_pilot":
+        errors.extend(pilot_evidence.validate_trials(raw_rows, config))
     return errors
 
 
@@ -626,6 +641,10 @@ def followup_metrics(rows: list[dict[str, str]]) -> dict[str, Any]:
         "mean_response_confidence": mean(numeric_field_values(rows, "ResponseConfidence")),
         "japanese_meaning_items": nonempty_field_count(rows, "JapaneseMeaning"),
     }
+    if rows and rows[0].get("RecognitionTiming") == "immediate":
+        metrics["meaning_unknown_items"] = sum(parse_bool(r.get("MeaningUnknown")) for r in rows)
+        metrics["heard_word_items"] = nonempty_field_count(rows, "HeardWord")
+        return metrics
     for prefix in ("Collocation", "Category", "Synonym", "Antonym"):
         metrics.update(probe_summary(rows, prefix))
     return metrics
@@ -979,7 +998,7 @@ def write_decision_summary_sheet(
             ["Item_Diagnostics", "Cue-level item-total/item-rest diagnostics", "Use for pilot item-retention review."],
             ["Cue_Score_Matrix", "Session-by-cue token-score matrix", "Use as input for item and reliability analyses."],
             ["Data_Dictionary", "Flag and manual-decision field definitions", "Use when documenting analysis decisions."],
-            ["Multifaceted", "6-dimension productive vocabulary & bottleneck profile", "Secondary psycholinguistic, fluency, exploration, and v0.4 follow-up profile."],
+            ["Multifaceted", "Vocabulary profile and cue evidence", "Secondary psycholinguistic, output, fluency and follow-up measures."],
             ["Summary", "Participant-level score summary", "Use after QC decisions are finalized."],
             ["Scored_Tokens", "Full token-level scoring table", "Use for audits and secondary analyses."],
         ]
@@ -1079,7 +1098,10 @@ def write_readme_sheet(
         ["Item_Summary", "Stimulus-level response, timing, and audio-play QC."],
         ["Psychometrics", "Descriptive pilot reliability and score-distribution diagnostics."],
         ["Cue_Score_Matrix", "Cue-level token scores by analysis session."],
-        ["Multifaceted", "6-dimension productive vocabulary profile (sophistication, fluency, clang, exploration, abstractness, bottleneck)."],
+        ["Multifaceted", "6-dimension productive vocabulary profile (sophistication, fluency, clang, exploration, abstractness, cue evidence)."],
+        *([["Trial_Evidence", "Observed position, output and available cue checks."],
+           ["Cue_Screening", "First responses, identification and review flags."]]
+          if "trial_evidence_csv" in outputs else []),
         ["Summary", "Participant-level NJ8/BNC-COCA/NGSL scores."],
         ["Review_Items", "Human-review items such as off-list and list-disagreement forms."],
         ["Scored_Tokens", "Detailed token-level scored responses."],
@@ -1164,6 +1186,9 @@ def write_analysis_workbook(
     write_csv_sheet(workbook, title="Cue_Score_Matrix", path=outputs["cue_score_matrix_csv"])
     if "multifaceted_summary_csv" in outputs:
         write_csv_sheet(workbook, title="Multifaceted", path=outputs["multifaceted_summary_csv"])
+    if "trial_evidence_csv" in outputs:
+        write_csv_sheet(workbook, title="Trial_Evidence", path=outputs["trial_evidence_csv"])
+        write_csv_sheet(workbook, title="Cue_Screening", path=outputs["cue_screening_csv"])
     write_csv_sheet(workbook, title="Summary", path=outputs["summary_csv"])
     write_csv_sheet(workbook, title="Scored_Tokens", path=outputs["scored_csv"])
     write_json_sheet(workbook, title="Manifest", path=outputs["analysis_manifest_json"])
@@ -1465,6 +1490,32 @@ def criterion_column_name(field: str) -> str:
     return f"criterion_{normalized or 'value'}"
 
 
+def fisher_interval(r, n, controls=0):
+    if not finite_number(r) or abs(r) >= 1 or n <= 3 + controls:
+        return "", ""
+    radius = 1.96 / math.sqrt(n - 3 - controls)
+    return tuple(rounded_or_blank(math.tanh(math.atanh(r) + sign * radius)) for sign in (-1, 1))
+
+
+def quantity_adjustment(pairs, r_value):
+    """One independent row per learner for intervals and output-adjusted r."""
+    participants = [p[3] for p in pairs]
+    independent = all(participants) and len(participants) == len(set(participants))
+    low, high = fisher_interval(r_value, len(pairs)) if independent else ("", "")
+    triples = [(x, y, n) for x, y, n, _ in pairs if finite_number(n)]
+    partial = None
+    if independent and len(triples) >= 4:
+        x, y, n = zip(*triples)
+        xy, xn, yn = (pearson_correlation(a, b) for a, b in ((x, y), (x, n), (y, n)))
+        if all(finite_number(v) for v in (xy, xn, yn)) and max(abs(xn), abs(yn)) < 1 - 1e-12:
+            partial = (xy - xn * yn) / math.sqrt((1 - xn ** 2) * (1 - yn ** 2))
+            partial = min(1.0, max(-1.0, partial))
+    adj_low, adj_high = fisher_interval(partial, len(triples), controls=1)
+    return dict(r_ci95_low=low, r_ci95_high=high, partial_r=rounded_or_blank(partial),
+                partial_n=len(triples), partial_ci95_low=adj_low, partial_ci95_high=adj_high,
+                independent_ids=independent if participants else "")
+
+
 def analyze_external_criteria(
     *,
     path: Path,
@@ -1542,12 +1593,13 @@ def analyze_external_criteria(
     for criterion_field in external_numeric_fields:
         criterion_column = criterion_column_name(criterion_field)
         for score_field, score_label in EXTERNAL_SCORE_FIELDS:
-            pairs: list[tuple[float, float]] = []
+            pairs = []
             for row in matched_rows:
                 score_value = optional_float(row.get(score_field))
                 criterion_value = optional_float(row.get(criterion_column))
-                if score_value is not None and criterion_value is not None:
-                    pairs.append((float(score_value), float(criterion_value)))
+                if finite_number(score_value) and finite_number(criterion_value):
+                    pairs.append((score_value, criterion_value, optional_float(row.get("nj8_classified_tokens")),
+                                  str(row.get("participant_id") or "").strip()))
             r_value = pearson_correlation(
                 [pair[0] for pair in pairs],
                 [pair[1] for pair in pairs],
@@ -1559,10 +1611,11 @@ def analyze_external_criteria(
                     "score_label": score_label,
                     "paired_n": len(pairs),
                     "pearson_r": rounded_or_blank(r_value),
+                    **quantity_adjustment(pairs, r_value),
                     "lex30_mean": mean([pair[0] for pair in pairs]),
                     "criterion_mean": mean([pair[1] for pair in pairs]),
                     "correlation_note": (
-                        "Descriptive criterion/convergent diagnostic only; inspect QC decisions, missing data, and sample size before interpretation."
+                        "Descriptive. Partial r controls for NJ8 classified output. Approximate Fisher intervals require independent participants. Repeated or missing IDs suppress intervals and partial r."
                     ),
                 }
             )
@@ -1916,7 +1969,11 @@ def write_multifaceted_summary(
     scored_rows: list[dict[str, Any]],
     summary_rows: list[dict[str, Any]],
     antbnc: dict[str, str],
+    trials: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
+    by_session = defaultdict(list)
+    for trial in trials or []:
+        by_session[trial["analysis_session_key"]].append(trial)
     raw_by_session: dict[str, list[dict[str, str]]] = defaultdict(list)
     for r in raw_rows:
         source_f, sess_id, part_id = row_session_key(r)
@@ -1940,7 +1997,7 @@ def write_multifaceted_summary(
             vals = [str(r.get(col_name) or "").strip() for r in s_raw_rows if str(r.get(col_name) or "").strip()]
             return vals[0] if vals else ""
 
-        has_followup = followup_enabled(s_raw_rows)
+        has_followup = trials is None and followup_enabled(s_raw_rows)
         heard_exact_count = 0
         heard_close_count = 0
         ja_matched_count = 0
@@ -2036,6 +2093,24 @@ def write_multifaceted_summary(
                 "noun_bias_ratio": summary.get("noun_bias_ratio", ""),
                 "derivational_suffix_ratio": summary.get("derivational_suffix_ratio", ""),
                 "mean_word_length": summary.get("mean_word_length", ""),
+                "lexical_tokens": summary.get("lexical_tokens", ""),
+                "nj8_classified_tokens": summary.get("nj8_classified_tokens", ""),
+                "nj8_k2_percent_classified": summary.get("nj8_k2_percent_classified", ""),
+            }
+        )
+        result = out_rows[-1]
+        if trials is not None:
+            evidence = by_session[session_key]
+            result["experiment_id"] = _mode_val("ExperimentId")
+            result["trials"] = len(evidence)
+            result["completed"] = all(r.get("CompletedAt") for r in s_raw_rows)
+            if _mode_val("RecognitionTiming") == "immediate":
+                result.update(pilot_evidence.nonproduction(evidence))
+                result["identification_n"] = sum(t["audio_ok"] for t in evidence)
+                result["identification_percent"] = pilot_evidence.pct(sum(t["identified"] for t in evidence), result["identification_n"])
+                result["meaning_supported_percent"] = percent(sum(t["meaning_supported"] for t in evidence), n_items)
+        else:
+            result.update({
                 "heard_exact_items": heard_exact_count if has_followup else "",
                 "heard_exact_percent": percent(heard_exact_count, n_items) if has_followup else "",
                 "heard_close_or_exact_items": heard_close_count if has_followup else "",
@@ -2052,8 +2127,7 @@ def write_multifaceted_summary(
                 "productive_retrieval_gap_percent": (
                     percent(receptive_known_zero_k2, receptive_known_count) if (has_followup and receptive_known_count > 0) else ""
                 ),
-            }
-        )
+            })
     write_dict_csv(path, out_rows)
     return out_rows
 
@@ -2656,8 +2730,10 @@ def make_report(
                     ["4. Semantic Structure", "Mean chaining index / forward flow", f"{_mf_mean('mean_chaining_index', 4)} / {_mf_mean('mean_forward_flow', 4)}"],
                     ["5. Abstractness & POS", "Mean Brysbaert concreteness (1-5)", _mf_mean("mean_response_concreteness", 3)],
                     ["5. Abstractness & POS", "Content-POS entropy (bits) / Noun bias", f"{_mf_mean('pos_entropy_bits', 3)} / {_mf_mean('noun_bias_ratio', 3)}"],
-                    ["6. Receptive Bottleneck", "NJ8 % given heard exact / meaning matched", f"{_mf_mean('nj8_token_percent_given_heard_exact', 2)} / {_mf_mean('nj8_token_percent_given_meaning_matched', 2)}"],
-                    ["6. Receptive Bottleneck", "Productive retrieval gap % (known cue, 0 K2+)", _mf_mean("productive_retrieval_gap_percent", 2)],
+                    ["Output", "Lexical tokens / NJ8 classified tokens", f"{_mf_mean('lexical_tokens')} / {_mf_mean('nj8_classified_tokens')}"],
+                    ["Output", "K2+ % among classified tokens", _mf_mean("nj8_k2_percent_classified")],
+                    ["6. Cue evidence", "Identification / supported meaning (%)", f"{_mf_mean('identification_percent')} / {_mf_mean('meaning_supported_percent')}"],
+                    ["6. Cue evidence", "K2+ non-production % (strict / including katakana)", f"{_mf_mean('k2_nonproduction_percent')} / {_mf_mean('k2_nonproduction_percent_inclusive')}"],
                 ],
             )
         )
@@ -2922,8 +2998,11 @@ def make_manifest(
     freeze_errors: list[str],
     with_gpt: bool,
     external_metadata: dict[str, Any] | None = None,
+    review_path: Path | None = None,
+    norms_path: Path | None = None,
 ) -> None:
     script_paths = [
+        TOOLS_ROOT / "pilot_evidence.py",
         TOOLS_ROOT / "run_pilot_analysis.py",
         TOOLS_ROOT / "score_lex30.py",
         TOOLS_ROOT / "freeze_experiment.py",
@@ -2935,10 +3014,12 @@ def make_manifest(
         score_lex30.DEFAULT_ANTBNC_PATH,
         score_lex30.DEFAULT_NGSL_STATS_PATH,
         score_lex30.DEFAULT_NGSL_LEMMAS_PATH,
-        score_lex30.DEFAULT_ASSOCIATION_NORMS_PATH,
+        norms_path or score_lex30.DEFAULT_ASSOCIATION_NORMS_PATH,
         DEFAULT_JAPANESE_GLOSSES_PATH,
         DEFAULT_PARALLEL_HALVES_PATH,
     ]
+    if review_path:
+        data_paths.append(review_path)
     payload = {
         "schemaVersion": "lex30-pilot-analysis-v1",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
@@ -2992,6 +3073,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         type=Path,
         help="Optional cue-response association norms CSV/TSV passed through to score_lex30.py.",
     )
+    parser.add_argument("--recall-review", type=Path, help="Adjudicated trial evidence CSV for immediate reports and Japanese recall.")
     parser.add_argument("--external-criteria", type=Path, help="Optional CSV with participant/session-linked external criterion fields.")
     parser.add_argument(
         "--external-criteria-key",
@@ -3032,10 +3114,15 @@ def main(argv: list[str] | None = None) -> int:
     except (FileNotFoundError, json.JSONDecodeError) as exc:
         raise SystemExit(str(exc))
     batch_errors = validate_raw_rows_against_config(raw_rows, experiment_config)
-    if batch_errors and not args.allow_mixed_experiments:
+    revision = experiment_config.get("pilotStatus") == "revision_pilot"
+    if revision and args.stimulus_subset not in {"auto", "all"}:
+        raise SystemExit("Revision arms require the complete 30-cue form.")
+    if args.recall_review and (not revision or not experiment_config["followUp"]["enabled"]):
+        raise SystemExit("Recall decisions require the immediate-report arm.")
+    if batch_errors and (revision or not args.allow_mixed_experiments):
         raise SystemExit(
             "Raw CSV exports do not match the selected experiment. "
-            "Use --allow-mixed-experiments only for deliberate diagnostic runs.\n"
+            "Use separate batches for each revision arm.\n"
             + "\n".join(f"- {error}" for error in batch_errors)
         )
 
@@ -3127,12 +3214,27 @@ def main(argv: list[str] | None = None) -> int:
         scored_rows=scored_rows,
         summary_rows=summary_rows,
     )
+    trials = None
+    if revision:
+        try:
+            decisions = pilot_evidence.read_decisions(read_dict_csv(args.recall_review) if args.recall_review else [])
+            trials, slots = pilot_evidence.trial_evidence(raw_rows, scored_rows, load_japanese_glosses()[0], decisions)
+        except (KeyError, ValueError) as exc:
+            raise SystemExit(f"Invalid trial or review data: {exc}") from exc
+        outputs["trial_evidence_csv"] = output_dir / "trial_evidence.csv"
+        outputs["slot_outcomes_csv"] = output_dir / "slot_outcomes.csv"
+        if experiment_config["followUp"]["enabled"]:
+            outputs["recall_rating_csv"] = output_dir / "recall_rating.csv"
+            write_dict_csv(outputs["recall_rating_csv"], pilot_evidence.blind_review(trials))
+        write_dict_csv(outputs["trial_evidence_csv"], trials)
+        write_dict_csv(outputs["slot_outcomes_csv"], slots)
     multifaceted_rows = write_multifaceted_summary(
         path=outputs["multifaceted_summary_csv"],
         raw_rows=raw_rows,
         scored_rows=scored_rows,
         summary_rows=summary_rows,
         antbnc=score_lex30.load_antbnc(score_lex30.DEFAULT_ANTBNC_PATH),
+        trials=trials,
     )
     cue_rows = write_cue_score_matrix(
         path=outputs["cue_score_matrix_csv"],
@@ -3144,6 +3246,10 @@ def main(argv: list[str] | None = None) -> int:
         cue_rows=cue_rows,
         stimuli=active_stimuli,
     )
+    if trials is not None:
+        outputs["cue_screening_csv"] = output_dir / "cue_screening.csv"
+        norms = score_lex30.load_association_norms(args.association_norms or score_lex30.DEFAULT_ASSOCIATION_NORMS_PATH)
+        write_dict_csv(outputs["cue_screening_csv"], pilot_evidence.cue_screen(trials, item_diagnostic_rows, norms))
     write_psychometrics_summary(
         path=outputs["psychometrics_summary_csv"],
         cue_rows=cue_rows,
@@ -3178,6 +3284,8 @@ def main(argv: list[str] | None = None) -> int:
         freeze_errors=freeze_errors,
         with_gpt=args.with_gpt,
         external_metadata=external_metadata,
+        review_path=args.recall_review,
+        norms_path=args.association_norms,
     )
     write_analysis_workbook(
         outputs["workbook_xlsx"],

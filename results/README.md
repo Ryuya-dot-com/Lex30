@@ -10,7 +10,7 @@ Place browser-downloaded participant CSV files there. Keep the JSON downloads as
 raw archives too if you collect them, but the scoring pipeline reads the CSV
 files.
 
-Run the default v0.4 pilot analysis with:
+Keep the two v0.6 arms in separate folders. For a batch containing only the default immediate-report arm, run
 
 ```bash
 python3 tools/run_pilot_analysis.py

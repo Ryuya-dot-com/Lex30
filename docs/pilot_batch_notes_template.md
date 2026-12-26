@@ -11,7 +11,7 @@ protected study materials, not in public GitHub Pages content.
 - Lead researcher:
 - Administrator(s):
 - Reviewer(s):
-- Experiment ID: `updated-listening-easycue-posbalanced-followup-pilot-v0.4`
+- Experiment ID (replace `listening-recall-v0.6` with `listening-control-v0.6` throughout for A)
 - Analysis output folder:
 
 ## Design Confirmation
@@ -24,7 +24,8 @@ protected study materials, not in public GitHub Pages content.
 - Target complete sessions:
 - External criterion collected: yes / no
 - External criterion source, if any:
-- Follow-up recognition/semantic probes collected: yes / no
+- Arm and allocation stratum (A association-only or B immediate report and meaning recall)
+- Order deviations, audio issues and interruptions
 - Written/listening comparison planned: yes / no
 - GPT metadata used: no by default / yes with rationale
 
@@ -48,7 +49,7 @@ protected study materials, not in public GitHub Pages content.
 Freeze verification command:
 
 ```bash
-python3 tools/freeze_experiment.py updated-listening-easycue-posbalanced-followup-pilot-v0.4 --verify
+python3 tools/freeze_experiment.py listening-recall-v0.6 --verify
 ```
 
 Release-readiness check command:
@@ -91,15 +92,15 @@ Deviation types:
 - Analysis command:
 
   ```bash
-  python3 tools/run_pilot_analysis.py results/raw_exports \
-    --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4
+  python3 tools/run_pilot_analysis.py results/raw_exports/B \
+    --experiment-id listening-recall-v0.6
   ```
 
 - External criterion analysis command, if used:
 
   ```bash
-  python3 tools/run_pilot_analysis.py results/raw_exports \
-    --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4 \
+  python3 tools/run_pilot_analysis.py results/raw_exports/B \
+    --experiment-id listening-recall-v0.6 \
     --external-criteria path/to/external_criteria.csv
   ```
 
@@ -111,7 +112,7 @@ Deviation types:
 - `Sensitivity` reviewed:
 - `Review_Items` decisions preserved:
 - `Item_Summary` decisions preserved:
-- Follow-up completion and probe columns reviewed:
+- Hearing, meaning, explicit unknown and independent ratings reviewed:
 - External criterion merge/correlation performed:
 - Reviewer calibration file, if used:
   `examples/reviewer_calibration_decisions_template.csv`

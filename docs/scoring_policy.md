@@ -1,6 +1,6 @@
 # Lex30 Pilot Scoring Policy
 
-Status: pilot policy for `updated-listening-easycue-posbalanced-followup-pilot-v0.4`.
+Status: pilot policy for `listening-recall-v0.6`.
 
 This policy supports administration checks, descriptive pilot review, classroom
 diagnostic feedback, and item-retention decisions. It is not a validation claim
@@ -45,7 +45,7 @@ remain visible in token rows but do not add type-score points.
 Lex30 administration asks for up to four responses per stimulus. A response slot
 should normally contain one lexical response.
 
-For the current v0.4 pilot, the browser asks participants to add one English
+For the current v0.6 pilot, the browser asks participants to add one English
 word at a time and blocks multiword responses before advancing. The scorer still
 retains the all-token reporting path for legacy CSVs, recovered backups, and
 auditability if a multiword slot appears.
@@ -149,12 +149,58 @@ in `multifaceted_summary.csv` and the `Multifaceted` workbook sheet:
    overridable via `--association-norms`).
 5. **Psycholinguistic & Morphological Depth**: Brysbaert concreteness mean,
    Shannon POS entropy, noun-bias ratio, derivational suffix ratio, and word length.
-6. **Receptive–Productive Bottleneck (`v0.4` follow-up)**: cue perception accuracy,
-   Japanese meaning dictionary match (`tools/data/cue_japanese_glosses.json`),
-   conditional K2+ yield on receptively known cues, and productive retrieval gap.
+6. **Cue evidence** in v0.6 B includes immediate identification and written
+   Japanese meaning recall. The historical v0.4 field
+   `productive_retrieval_gap_percent` is retained solely for replication.
 
 These secondary indices are descriptive research profiles and never overwrite or
 reweight primary binary Lex30 scores.
+
+## Immediate identification and meaning recall
+
+The association score is computed before considering the following evidence.
+Version 0.6 A has no follow-up scores. In B, use the original session and cue
+to join the independent meaning order. Treat heard-word reports as delayed by
+the association interval and potentially dependent on spelling. They cannot
+alone identify perceptual errors.
+
+1. **Hearing.** Require a recorded play without an audio error. Initially
+   accept a case-insensitive exact form. Identification rates exclude missing or
+   failed playback and count blank reports after successful playback as unsupported. Separate missing answers, known
+   homophones, competing words, possible misspellings and other responses for
+   inspection. Similarity of at least 0.75 is a review aid. A reviewer may
+   accept an unambiguous typo with a rationale. Confidence is descriptive.
+2. **Meaning.** Normalize Japanese text with NFKC and match the whole gloss.
+   A longer paraphrase or a negation needs review. Do not grant automatic credit
+   for the phrase-based interpretation of *course* as もちろん. Distinguish
+   explicit unknown from an unfinished response. Dictionary-listed katakana
+   answers receive automatic credit only in the inclusive sensitivity analysis.
+   Even after adjudication, accepted katakana-only answers remain in the inclusive analysis alone.
+3. **Independent review.** Use separate copies of `recall_rating.csv`, which
+   omits automatic decisions and association scores. Enter `accept`, `reject`
+   or `uncertain` for each judgment, reviewer code and reason. Compare both files
+   using the [review workflow](pilot_data_collection_design.md#revision-pilot-workflow).
+   Inspect agreement separately by judgment, including shared uncertainty.
+   Resolve flagged rows and document the adjudicator and reason. Retain both
+   original files. A manual decision supersedes the provisional rule. An
+   unresolved judgment gives no positive evidence. An absent hearing response,
+   failed audio or explicit unknown cannot be promoted by a rating.
+4. **Conditional non-production.** Count a cue as supported only when both
+   hearing and meaning are supported. Classify each supported trial as K2+
+   present, K1 only, fully empty, or unresolved. A K2+ response settles
+   presence even if another slot is unresolved. Otherwise, nonempty unclassified
+   material or a cue repetition leaves the trial unresolved. Compute
+   `k2_nonproduction_percent` as 100 × (K1 only + empty) / (K2+ present +
+   K1 only + empty). Report unresolved counts and the inclusive sensitivity
+   result alongside it. Empty denominators are blank. The rate describes the
+   frequency of observed associations and cannot establish retrieval failure.
+5. **Output.** `lexical_tokens` includes off-list lexical material after cue
+   repetitions are removed. `nj8_classified_tokens` counts only in-list,
+   non-repeated-cue responses. `nj8_k2_percent_classified` divides the NJ8 K2+
+   token count by that classified count and multiplies by 100. A zero classified
+   count gives a blank percentage. Review off-list coverage alongside the ratio.
+   Token counts, unique normalized types and rates per available slot remain
+   distinct. Four single-word slots per cue are required for v0.6 analysis.
 
 ## Manual Review Workflow
 

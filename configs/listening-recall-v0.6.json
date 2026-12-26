@@ -1,0 +1,120 @@
+{
+  "experimentId": "listening-recall-v0.6",
+  "experimentVersion": "0.6.0",
+  "label": "Listening v0.6 • B — immediate report and Japanese recall",
+  "mode": "listening",
+  "stimulusPresentation": "audio",
+  "stimulusSetId": "updated-easycue-posbalanced-pilot-30-v0.3",
+  "responseCount": 4,
+  "answerMaxLength": 30,
+  "singleWordPerResponse": true,
+  "timerSeconds": 30,
+  "advanceKey": "Space",
+  "randomizeStimuli": true,
+  "breaks": {
+    "enabled": true,
+    "associationAfterStimulusOrders": [
+      15
+    ]
+  },
+  "downloadPrefix": "lex30_results",
+  "dataExportSchemaVersion": "lex30-browser-results-v5",
+  "pilotStatus": "revision_pilot",
+  "freezeManifest": "configs/listening-recall-v0.6.freeze.json",
+  "instructions": "You will hear 30 English words. For each, add up to 4 words that come to mind, one word at a time. Write only English words. After each item, type the cue you heard and rate your confidence. At the end, give one Japanese meaning for each word.",
+  "selectionMetadata": {
+    "status": "pilot_pending_validation",
+    "sourceExperimentId": "updated-listening-easycue-posbalanced-pilot-v0.3",
+    "sourceCandidateFile": "tools/generated/stimulus_candidates.csv",
+    "seed": "updated-lex30-easycue-posbalanced-pilot-v0.3",
+    "targetNj8BandCounts": {
+      "1": 30
+    },
+    "targetWordNetPrimaryPosCounts": {
+      "noun": 18,
+      "verb": 8,
+      "adjective": 4
+    },
+    "maxNj8Rank": 1000,
+    "cueDifficultyPolicy": "All stimulus cues are NJ8 K1 with rank <= 1000, and WordNet primary-POS counts match the original Lex30 baseline.",
+    "selectionRule": "Same 30 approved audio cues as v0.3. Validate first-response diversity and K2+ yield in the target population.",
+    "reviewWarning": "This pilot is frozen for administration/QC of the follow-up format, but it is not yet a psychometrically validated final test."
+  },
+  "stimuli": [
+    "center",
+    "garden",
+    "health",
+    "doctor",
+    "white",
+    "course",
+    "number",
+    "listen",
+    "people",
+    "early",
+    "travel",
+    "office",
+    "ground",
+    "letter",
+    "father",
+    "school",
+    "answer",
+    "nature",
+    "useful",
+    "person",
+    "mother",
+    "black",
+    "member",
+    "family",
+    "appear",
+    "system",
+    "think",
+    "begin",
+    "report",
+    "return"
+  ],
+  "audioBasePath": "audio/updated-listening-easycue-posbalanced-pilot-v0.3",
+  "audioExtension": "mp3",
+  "audioVersion": "american-matilda-number-nuhmber-20260705-2358",
+  "audioAutoplay": true,
+  "followUp": {
+    "enabled": true,
+    "schemaVersion": "lex30-recall-v1",
+    "recognition": {
+      "enabled": true,
+      "timing": "immediate"
+    },
+    "semantic": {
+      "enabled": true,
+      "format": "japanese_recall"
+    }
+  },
+  "stimulusOrderPolicy": "separated_random",
+  "separatedCueGroups": [
+    [
+      "black",
+      "white"
+    ],
+    [
+      "father",
+      "mother",
+      "member",
+      "family"
+    ],
+    [
+      "people",
+      "person"
+    ],
+    [
+      "doctor",
+      "health"
+    ],
+    [
+      "school",
+      "office"
+    ],
+    [
+      "begin",
+      "return"
+    ]
+  ]
+}

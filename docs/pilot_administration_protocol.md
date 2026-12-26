@@ -2,8 +2,9 @@
 
 Status: protocol for low-stakes pilot administration.
 
-Default version:
-`updated-listening-easycue-posbalanced-followup-pilot-v0.4`
+Use `listening-recall-v0.6` for B and `listening-control-v0.6` for A.
+The commands below illustrate B. Substitute the ID and use a separate raw
+folder for A. Assign participants before opening their links.
 
 This protocol is for researchers and teachers who administer the current pilot
 form. The form is frozen for administration and descriptive QC, but it is not a
@@ -47,7 +48,7 @@ in the study notes.
 2. Select the administration version:
 
    ```text
-   updated-listening-easycue-posbalanced-followup-pilot-v0.4
+   listening-recall-v0.6
    ```
 
 3. Click `Run Preflight Check`.
@@ -60,7 +61,7 @@ in the study notes.
 4. Verify the freeze from the command line when preparing a formal pilot batch:
 
    ```bash
-   python3 tools/freeze_experiment.py updated-listening-easycue-posbalanced-followup-pilot-v0.4 --verify
+   python3 tools/freeze_experiment.py listening-recall-v0.6 --verify
    ```
 
 5. Run the local release-readiness check before the first participant in a
@@ -71,9 +72,9 @@ in the study notes.
    ```
 
    This includes the freeze verification and also checks the default registry
-   entry, v0.4 config invariants, audio file presence, participant UI wiring,
+   entry, v0.6 config invariants, audio file presence, participant UI wiring,
    bilingual English-only instructions, researcher preflight wiring, and
-   follow-up probe coverage.
+   condition-specific follow-up settings.
 
 6. Complete and confirm the pilot data-collection design for larger batches:
 
@@ -116,7 +117,7 @@ in the study notes.
    Browser-downloaded CSV files should be collected under:
 
    ```text
-   results/raw_exports/
+   results/raw_exports/B/
    ```
 
    Keep JSON downloads as raw archives in a separate protected folder.
@@ -129,8 +130,16 @@ Use a consistent spoken or written instruction such as:
 You will hear 30 English words. For each word, type up to 4 English words that
 come to your mind. Add one English word at a time. You may add fewer than 4 words.
 The timer starts when the audio begins. Press Next or Space when you are ready,
-or the page will move on automatically. After the 30 words, answer short
-follow-up questions about the same cue words.
+or the page will move on automatically.
+```
+
+Add this instruction only for B.
+
+```text
+After each item, type the word you heard and indicate how clearly you heard it.
+Leave the word blank if you could not hear it. Your association answers are
+already saved. After all 30 items, give one Japanese meaning for each written
+word or select “I don't know”.
 ```
 
 Participants may switch the interface between English and Japanese with the
@@ -160,13 +169,13 @@ activity or research tool, not as a test of grades.
    deviation. Do not treat that session as primary complete-case evidence without
    review.
 
-8. The listening v0.4 task offers a short break after association item 15. The
+8. The listening v0.6 task offers a short break after association item 15. The
    participant can continue when ready; do not rush or coach responses during the
    break.
 
-9. After the free-association task, the participant completes the follow-up
-   questions. Do not coach answers to the recognition, meaning, confidence, or
-   receptive probe items.
+9. In B, the hearing report precedes each next cue and the break. Do not replay,
+   reveal or correct the word during this check. After item 30, B receives the
+   shuffled meaning prompts. A finishes directly after the associations.
 
 10. If the browser is closed or refreshed, download the saved browser backup if
    possible. The backup is stored only in that browser's `localStorage`.
@@ -185,7 +194,7 @@ activity or research tool, not as a test of grades.
 4. Move or copy the CSV file into:
 
    ```text
-   results/raw_exports/
+   results/raw_exports/B/
    ```
 
 5. Store JSON raw archives according to the study data plan.
@@ -211,8 +220,8 @@ activity or research tool, not as a test of grades.
 Run the default no-GPT analysis from the repository root:
 
 ```bash
-python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4
+python3 tools/run_pilot_analysis.py results/raw_exports/B \
+  --experiment-id listening-recall-v0.6
 ```
 
 Use `--allow-mixed-experiments` only for diagnostic runs. Do not use mixed raw
@@ -234,9 +243,10 @@ Open `pilot_workbook.xlsx` first. Review these sheets in order:
 6. `Item_Summary`
 7. `Psychometrics`
 8. `Cue_Score_Matrix`
-9. `Summary`
-10. `Scored_Tokens`
-11. `Manifest`
+9. `Trial_Evidence` and `Cue_Screening`
+10. `Multifaceted` and `Summary`
+11. `Scored_Tokens`
+12. `Manifest`
 
 Blue workbook columns are for human notes and decisions. They do not alter the
 machine-generated CSV outputs. Preserve the workbook before rerunning analysis
@@ -251,9 +261,9 @@ Key boundaries:
 - Spelling is not automatically corrected.
 - GPT annotation is optional review metadata only.
 - Manual overrides require a recorded decision and rationale.
-- v0.4 administration blocks multiword answer slots in the browser. Legacy or
+- v0.6 administration blocks multiword answer slots in the browser. Legacy or
   recovered multiword rows are still reported in `Sensitivity` if present.
-- v0.4 scores and follow-up probe outputs are descriptive pilot outputs, not
+- v0.6 scores and follow-up outputs are descriptive pilot outputs, not
   validation evidence by
   themselves.
 
@@ -267,16 +277,16 @@ examples/reviewer_calibration_decisions_template.csv
 If manual spelling overrides are needed, run:
 
 ```bash
-python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4 \
+python3 tools/run_pilot_analysis.py results/raw_exports/B \
+  --experiment-id listening-recall-v0.6 \
   --manual-overrides examples/manual_overrides.csv
 ```
 
 Use GPT only when the research plan explicitly calls for optional annotation:
 
 ```bash
-python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4 \
+python3 tools/run_pilot_analysis.py results/raw_exports/B \
+  --experiment-id listening-recall-v0.6 \
   --with-gpt
 ```
 
@@ -285,8 +295,8 @@ Do not report GPT output as the score.
 If an external vocabulary/proficiency criterion is collected, link it with:
 
 ```bash
-python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4 \
+python3 tools/run_pilot_analysis.py results/raw_exports/B \
+  --experiment-id listening-recall-v0.6 \
   --external-criteria path/to/external_criteria.csv
 ```
 

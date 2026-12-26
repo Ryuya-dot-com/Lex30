@@ -324,15 +324,21 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def write_selection_csv(path: Path, rows: list[dict[str, Any]], seed: str) -> None:
+def write_selection_csv(path: Path, rows: list[dict[str, Any]], seed: str, *, screening=False) -> None:
+    review = {}
+    if screening:
+        review = dict(candidate_set="", pronunciation_review="pending", loanword_review="pending", sense_review="pending")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=SELECTION_FIELDS)
+        writer = csv.DictWriter(fh, fieldnames=SELECTION_FIELDS + list(review), lineterminator="\n" if screening else "\r\n")
         writer.writeheader()
         for order, row in enumerate(rows, start=1):
             word = str(row["candidate"]).strip().lower()
+            if screening:
+                review["candidate_set"] = "current" if order <= 30 else "alternative"
             writer.writerow(
                 {
+                    **review,
                     "stimulus_order": order,
                     "candidate": word,
                     "letters": row.get("letters", ""),
@@ -362,6 +368,8 @@ def write_selection_csv(path: Path, rows: list[dict[str, Any]], seed: str) -> No
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--screening-pool", action="store_true",
+                        help="Write the 30 current cues plus 30 matched review candidates only.")
     parser.add_argument("--candidates", type=Path, default=DEFAULT_CANDIDATES)
     parser.add_argument("--original-profile", type=Path, default=DEFAULT_ORIGINAL_PROFILE)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
@@ -386,6 +394,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv or sys.argv[1:])
     if not args.candidates.exists():
         raise FileNotFoundError(f"{args.candidates} does not exist. Run tools/build_stimulus_candidates.py first.")
+
+    if args.screening_pool:
+        source = load_rows(args.candidates)
+        by_word = {r["candidate"]: r for r in source}
+        current = json.loads((DEFAULT_OUTPUT_DIR / "listening-recall-v0.6.json").read_text())["stimuli"]
+        seed = args.seed or "lex30-screening-0.6"
+        candidates = select_stimuli_by_pos(
+            [r for r in source if r["candidate"] not in current
+             and r["bnc_coca_band"] == r["ngsl_band"] == "1"],
+            pos_targets=DEFAULT_POS_TARGETS, seed=seed, max_initial=args.max_initial, max_nj8_rank=1000,
+        )
+        output = args.selection_csv or DEFAULT_CANDIDATES.with_name("cue_screening_pool.csv")
+        write_selection_csv(output, [by_word[w] for w in current] + candidates, seed, screening=True)
+        print(f"{output}: current cues 1–30, proposed alternatives 31–60 (review before recording)")
+        return 0
 
     pos_targets: dict[str, int] | None = None
     if args.pos_balanced_easy_cue:

@@ -1,10 +1,9 @@
 # Updated Lex30 Pilot Data Collection Design
 
-Status: working design for low-stakes v0.4 pilot data collection. Items marked
+Status: working design for low-stakes v0.6 pilot data collection. Items marked
 `TBD` must be confirmed for the actual batch before administration.
 
-Default administration version:
-`updated-listening-easycue-posbalanced-followup-pilot-v0.4`
+Use separate batches for A (`listening-control-v0.6`) and B (`listening-recall-v0.6`, default).
 
 Use this design before collecting a larger pilot batch. The goal is to make the
 sample, inclusion rules, external criteria, and modality/order design known
@@ -14,13 +13,13 @@ before the analysis workbook is interpreted.
 
 | Decision Area | Working Decision |
 | --- | --- |
-| Primary form | Use `updated-listening-easycue-posbalanced-followup-pilot-v0.4`. |
-| Primary interpretation | Listening-triggered lexical association for descriptive pilot evidence; follow-up probes are diagnostic covariates and QC evidence. |
+| Primary form | Use `listening-recall-v0.6`. |
+| Primary interpretation | Listening-triggered lexical association for descriptive pilot evidence; hearing and meaning are separate diagnostic observations. |
 | Primary score reference | NJ8, with BNC/COCA and NGSL retained as secondary diagnostics. |
 | Sample target | At least 50 complete sessions for early item review; prefer 100+ complete sessions before stronger reliability interpretation. |
-| Stimulus order | Use the frozen fixed order for the first larger v0.4 listening batch; analyze `StimulusOrder` descriptively. |
+| Stimulus order | Separate related cues in randomized orders for both arms. Record actual position. |
 | Modality comparison | Do not treat this batch as a written/listening parallel-form validation unless a separate counterbalanced design is added. |
-| External criterion | Prefer UVLT CAT Stage 1 or another linkable vocabulary/proficiency criterion if feasible; otherwise report the batch as item/QC evidence only. |
+| External criterion | Seek productive (PVLT) and receptive (UVLT) criteria plus an independent retest. Limit interpretation to item/QC evidence without criteria. |
 | GPT metadata | Disabled by default; optional review metadata only if explicitly planned. |
 
 ## Study Boundary
@@ -43,7 +42,7 @@ before the analysis workbook is interpreted.
 Required statement:
 
 ```text
-The current v0.4 listening follow-up form is a frozen pilot form for descriptive
+The current v0.6 listening follow-up form is a frozen pilot form for descriptive
 QC, item-retention review, and low-stakes research or classroom feedback. It is
 not a validated final test and must not be used for placement, grading, or other
 high-stakes decisions.
@@ -51,7 +50,7 @@ high-stakes decisions.
 
 ## Version And Administration
 
-- Experiment ID: `updated-listening-easycue-posbalanced-followup-pilot-v0.4`
+- Experiment ID: `listening-recall-v0.6`
 - Hosting mode: GitHub Pages for formal administration, or localhost for
   rehearsal only; exact URL/server `TBD`.
 - Administration device/browser: use the same browser family and device type
@@ -70,7 +69,7 @@ high-stakes decisions.
 Pre-administration checks:
 
 ```bash
-python3 tools/freeze_experiment.py updated-listening-easycue-posbalanced-followup-pilot-v0.4 --verify
+python3 tools/freeze_experiment.py listening-recall-v0.6 --verify
 ```
 
 Open `researcher.html`, select the same experiment ID, and run the browser
@@ -113,10 +112,10 @@ Working target:
 
 Collect at least one linkable external criterion when feasible.
 
-- External criterion name: `TBD`; recommended first choice for the current plan
-  is UVLT CAT Stage 1 when available. Other acceptable criteria are an existing
-  course placement level, vocabulary size/level test, teacher rating, or
-  TOEIC/CEFR proxy.
+- Record a productive criterion such as PVLT, a receptive criterion such as UVLT
+  and an independent Lex30 retest when feasible. Record versions, modality,
+  test order and retest interval. A single receptive measure cannot establish
+  productive validity.
 - Source: `TBD`.
 - Collection date: `TBD`.
 - Linkage key: anonymous participant ID used in Lex30 exports.
@@ -130,6 +129,7 @@ Collect at least one linkable external criterion when feasible.
 
 Candidate criteria:
 
+- productive vocabulary levels test (PVLT),
 - UVLT CAT Stage 1,
 - vocabulary size or vocabulary level test,
 - course placement level,
@@ -142,16 +142,13 @@ and do not make criterion-validity claims.
 
 ## Order And Modality Design
 
-This working plan treats the current fixed stimulus order as the standard
-administration for the first larger v0.4 listening batch. Treat order effects as
-a limitation to inspect, not as something already ruled out.
-
-- Stimulus order design: fixed for the first larger v0.4 listening batch.
-- Rationale: preserves the frozen administration form and avoids creating a new
-  variant before initial item/QC evidence is collected.
-- Planned `StimulusOrder` analysis: inspect response completion, auto-advance,
-  reaction time, and cue scores by `StimulusOrder` in `Item_Summary`,
-  `Cue_Score_Matrix`, and downstream analysis.
+- Both arms use constrained randomization of the same cues. Use
+  `Trial_Evidence.presentation_order` for actual association position.
+  `Cue_Score_Matrix.stimulus_order` identifies the canonical item column.
+  Check response completion, latency, auto-advance and K2+ yield by actual
+  position, including the two sides of the break.
+- Meaning order in B is independently randomized. Preserve the original
+  session and cue for all joins.
 - Written form collected: no by default for the first listening-focused batch.
 - Listening form collected: yes.
 - If both modalities are collected, design: `TBD`; use a separately documented
@@ -170,7 +167,7 @@ being piloted on its own and do not interpret it as a validated parallel form.
 ## Raw Data Handling
 
 - CSV collection folder:
-  `results/raw_exports/`
+  `results/raw_exports/A/` and `results/raw_exports/B/`
 - JSON archive location: protected storage outside public GitHub Pages content;
   exact folder `TBD`.
 - Participant ID format: anonymous IDs such as `L30-<group>-###`; do not use
@@ -195,8 +192,8 @@ Rules:
 Default no-GPT analysis:
 
 ```bash
-python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4
+python3 tools/run_pilot_analysis.py results/raw_exports/B \
+  --experiment-id listening-recall-v0.6
 ```
 
 Primary review order:
@@ -223,7 +220,7 @@ Score-distribution checks:
   vocabulary knowledge.
 - Compare token/type scores and response-slot denominator percentages.
 - Treat multiword answer slots as a score-inflation review issue.
-- v0.4 browser administration blocks multiword answer slots. Use `Sensitivity`
+- v0.6 browser administration blocks multiword answer slots. Use `Sensitivity`
   and `multiword_sensitivity.csv` to inspect legacy/recovered multiword rows if
   any appear.
 
@@ -233,9 +230,8 @@ Follow-up checks:
   fields in item-level interpretation.
 - Treat recognition confidence and typed heard word as cue-perception QC, not as
   the primary score.
-- Treat Japanese meaning, semantic confidence, response confidence, and
-  receptive probe correctness as diagnostic covariates for explaining cue-level
-  association output.
+- Inspect Japanese recall, unknowns, missing responses and adjudication separately.
+  The legacy multiple-choice fields are unused in both v0.6 arms.
 
 External-criteria analysis, if available:
 
@@ -264,10 +260,124 @@ examples/audio_perceptual_qc_template.csv
 External criterion command:
 
 ```bash
-python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4 \
+python3 tools/run_pilot_analysis.py results/raw_exports/B \
+  --experiment-id listening-recall-v0.6 \
   --external-criteria path/to/external_criteria.csv
 ```
+
+## Revision pilot workflow
+
+### 1. Compare the burden of immediate reporting
+
+Use one session per person. Randomly assign participants 1:1 within proficiency
+strata before giving out the version-specific links. The browser default does
+not allocate participants. Keep a protected allocation record and separate
+directories for each arm. Match device, audio setup, instructions for the
+associations and breaks. Check attrition, audio failures and deviations by arm.
+Predefine acceptable changes and sample size for the desired interval widths.
+
+Run these commands from the repository root with new protected output folders.
+Use only QC-reviewed complete batches for the R comparisons.
+
+```bash
+python3 tools/validate_release.py listening-control-v0.6
+python3 tools/validate_release.py listening-recall-v0.6
+python3 tools/run_pilot_analysis.py results/raw_exports/A --experiment-id listening-control-v0.6 --output-dir results/analysis/A
+python3 tools/run_pilot_analysis.py results/raw_exports/B --experiment-id listening-recall-v0.6 --output-dir results/analysis/B
+Rscript tools/compare_pilot.R arms results/analysis/A results/analysis/B
+```
+
+Read the B minus A mean differences and Welch 95% intervals for output,
+K2+ counts, types, proportion and first-key latency. These are unadjusted
+comparisons. Examine proficiency strata and missing latencies before inference.
+The arms differ in anticipated follow-ups as well as reporting between trials.
+A small or imprecise difference alone cannot establish equivalence.
+
+### 2. Review identification and meaning
+
+Use two independent copies of the B rating sheet and the
+[scoring rules](scoring_policy.md#immediate-identification-and-meaning-recall).
+Keep the ratings, resolution and external criteria outside raw export folders.
+Use a new output folder for each rerun.
+
+```bash
+python3 tools/compare_recall_ratings.py path/to/rater1.csv path/to/rater2.csv > results/analysis/decisions.csv
+```
+
+Review the flagged rows before running the following example. Omit the criteria
+argument when external data are unavailable.
+
+```bash
+python3 tools/run_pilot_analysis.py results/raw_exports/B --recall-review results/analysis/decisions.csv --external-criteria path/to/criteria.csv --output-dir results/analysis/B-reviewed
+```
+
+### 3. Screen cues
+
+The [candidate pool](../tools/generated/cue_screening_pool.csv) contains the
+30 recorded items plus 30 alternatives. Recreate it with
+`python3 tools/generate_pilot_configs.py --screening-pool`. Save human ratings
+in a separate copy. Each set has 18 nouns, 8 verbs and 4 adjectives by primary
+WordNet POS, in K1 across NJ8, BNC/COCA and NGSL. Inspect possible senses,
+loanword familiarity, concreteness, homophones and independent listener
+judgments. Record and approve alternatives before a separate exposure study.
+Counterbalance candidate blocks and positions across learners within proficiency
+bands. Aim for at least 50 usable first responses per candidate for early review.
+This planning target does not guarantee precision.
+
+The cue screening table groups by cue within the selected arm. Check modal
+first-response share and Shannon entropy in bits among classified slot-1
+responses, empty trials, unresolved trials, identification, audio problems,
+K2+ yield among classified tokens, and corrected item-rest correlation.
+Review dominance of at least 50%, identification below 90%, K2+ yield below the
+within-batch first quartile or negative item-rest correlation. Limited first
+responses and audio problems also trigger inspection. These local flags never
+remove items automatically. Missing norm coverage is recorded separately.
+Select 30 only after checking stability across strata and confirm them with
+new learners.
+
+### 4. Study specific targets separately
+
+Prespecify one shared associate for each selected cue before viewing learner
+responses. In a separate task elicit the English form from a controlled meaning
+prompt first. Later test the meaning of that same English target. Avoid feedback
+and log order and interval. Keep this study separate from the cue-meaning block.
+Fill the [target rating template](../examples/target_recall_template.csv) with
+adjudicated 1 or 0 ratings, leaving missing values blank. Use one row per
+session and cue. The linker uses AntBNC heads and preserves missing outcomes.
+
+```bash
+python3 tools/link_target_recall.py results/analysis/B-reviewed/pilot_scored.csv path/to/targets.csv
+```
+
+Tabulate form and meaning outcomes jointly and compare with spontaneous
+production of that exact target. A different valid associate provides no
+evidence of inability to retrieve the target.
+
+### 5. Separate quantity and frequency
+
+Use the [criterion template](../examples/external_criteria_template.csv).
+Compare the historical NJ8 K2+ count, lexical output, K2+ types and K2+
+percentage among classified words. Report coverage and paired sample sizes.
+Compare raw correlations and partial correlations controlling for classified
+output. Approximate Fisher 95% intervals assume independent learners. Duplicate
+or missing learner IDs suppress the intervals and partial estimates. Blank
+values also cover insufficient cases, constant variables or collinearity.
+Retest correlations alone do not establish agreement. Examine paired changes,
+uncertainty and agreement separately before treating scores as interchangeable.
+
+```bash
+Rscript tools/compare_pilot.R slots results/analysis/B-reviewed
+Rscript tools/compare_pilot.R slots results/analysis/A
+```
+
+The optional slot analysis requires R and lme4. It fits separate binary
+mixed models for classified production versus an empty slot and for K2+
+versus K1 given classified production. Include slot as a factor, position per
+ten cues and crossed random intercepts for participant and stimulus. Check
+counts, excluded slots, optimizer messages and singular fits before reading
+the log-odds and approximate Wald intervals. Later slots depend on earlier
+production. Examine sparse cells and learner-by-cue dependence in a larger
+sample before confirmatory use.
 
 ## Decision Log
 
@@ -275,8 +385,8 @@ Record decisions before rerunning analysis into an existing output folder.
 
 | Date | Decision | Rationale | Decided By | Evidence/File |
 | --- | --- | --- | --- | --- |
-| 2026-07-06 | Use v0.4 listening follow-up as the next primary administration form. | Keeps the Lex30 free-association core, reuses frozen v0.3 audio, and adds post-association recognition/semantic diagnostics; not final validation evidence. | Working plan | `configs/updated-listening-easycue-posbalanced-followup-pilot-v0.4.freeze.json` |
-| 2026-07-06 | Keep fixed stimulus order for the first larger listening batch. | Avoids introducing a new variant before initial item/QC evidence; analyze order effects descriptively. | Working plan | `StimulusOrder` export and `Item_Summary` |
+| 2026-07-06 | Use v0.4 listening follow-up as the next primary administration form. | Keeps the Lex30 free-association core, reuses frozen v0.3 audio, and adds post-association recognition/semantic diagnostics; not final validation evidence. | Superseded by v0.6 | `configs/updated-listening-easycue-posbalanced-followup-pilot-v0.4.freeze.json` |
+| 2026-07-06 | Keep fixed stimulus order for the first larger listening batch. | Avoids introducing a new variant before initial item/QC evidence; analyze order effects descriptively. | Superseded by v0.6 | `StimulusOrder` export and `Item_Summary` |
 | 2026-07-06 | Target 50 complete sessions minimum, 100+ preferred. | Supports early item review while avoiding overinterpretation of unstable reliability estimates. | Working plan | `docs/pilot_readiness_roadmap.md` |
 | 2026-07-06 | Disable GPT metadata by default. | Primary scoring remains deterministic and auditable. | Working plan | `docs/scoring_policy.md` |
 

@@ -114,6 +114,8 @@ SUMMARY_FIELDS = [
     "extra_tokens_in_response_slots",
     "multiword_slot_percent",
     "lexical_tokens",
+    "nj8_classified_tokens",
+    "nj8_k2_percent_classified",
     "valid_in_list_tokens",
     "no_response_slots",
     "both_off_list_review_tokens",
@@ -1086,6 +1088,7 @@ def aggregate(scored: list[ScoredToken]) -> list[dict[str, Any]]:
             for r in rows
             if r.extra_tokens_in_slot > 0
         }
+        nj8_classified = sum(r.nj8_status == "in_list" for r in rows)
         nj8_token_score = sum(r.nj8_score_token for r in rows)
         bnc_token_score = sum(r.bnc_coca_score_token for r in rows)
         ngsl_token_score = sum(r.ngsl_score_token for r in rows)
@@ -1228,6 +1231,8 @@ def aggregate(scored: list[ScoredToken]) -> list[dict[str, Any]]:
                 "extra_tokens_in_response_slots": sum(1 for r in rows if r.is_extra_token_in_slot),
                 "multiword_slot_percent": round(100 * len(multiword_slots) / response_slot_count, 2) if response_slot_count else 0.0,
                 "lexical_tokens": len(lexical_rows),
+                "nj8_classified_tokens": nj8_classified,
+                "nj8_k2_percent_classified": round(100 * nj8_token_score / nj8_classified, 2) if nj8_classified else "",
                 "valid_in_list_tokens": len(valid_rows),
                 "no_response_slots": sum(1 for r in rows if r.is_empty_response),
                 "both_off_list_review_tokens": sum(1 for r in rows if r.oov_status == "both_off_list_review"),

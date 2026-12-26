@@ -11,7 +11,7 @@ from typing import Any
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_EXPERIMENT_ID = "updated-listening-easycue-posbalanced-followup-pilot-v0.4"
+DEFAULT_EXPERIMENT_ID = "listening-recall-v0.6"
 
 
 def sha256_file(path: Path) -> str:

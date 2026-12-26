@@ -159,6 +159,12 @@ const UI_TEXT = {
     savedBackupSummary: "Saved backup on this device ({done} / {total} items). Enter matching ID to download or clear.",
     followupProgressPrefix: "Follow-up {current} / {total} - {stage}",
     dontKnowOption: "I don't know",
+    heardNow: "Your answers are saved. Type the English word you just heard. Leave it blank if unsure.",
+    heardNowConfidence: "How clearly did you hear the word?",
+    recallTitle: "Japanese meaning",
+    recallInstruction: "Give one meaning in Japanese, or select I don't know.",
+    recallRequired: "Enter a meaning or select I don't know.",
+    recallIntro: "Next, give one Japanese meaning for each word. The words will appear in a new order.",
     audioUnavailable: "Audio file unavailable. Please tell the researcher.",
     setupErrorTitle: "Setup Error",
     setupErrorLabel: "This Lex30 session could not be loaded.",
@@ -267,6 +273,12 @@ const UI_TEXT = {
     savedBackupSummary: "この端末に保存済みバックアップがあります（{done} / {total} 項目）。一致するIDを入力するとダウンロード・削除できます。",
     followupProgressPrefix: "確認問題 {current} / {total} - {stage}",
     dontKnowOption: "わからない",
+    heardNow: "連想の回答を確定しました。今聞いた英単語を入力してください。聞き取れなかった場合は空欄にしてください。",
+    heardNowConfidence: "今の単語はどのくらいはっきり聞こえましたか？",
+    recallTitle: "日本語での意味",
+    recallInstruction: "意味を一つ日本語で書くか、「わからない」を選んでください。",
+    recallRequired: "意味を入力するか、「わからない」を選んでください。",
+    recallIntro: "次は、順番を変えて表示する英単語の意味を一つずつ日本語で答えてください。",
     audioUnavailable: "音声ファイルを読み込めませんでした。実施担当者にお知らせください。",
     setupErrorTitle: "読み込みエラー",
     setupErrorLabel: "Lex30 セッションを読み込めませんでした。",
@@ -298,6 +310,7 @@ let currentAudioLog = emptyAudioLog();
 let activePhase = "setup";
 let followUpResponses = [];
 let followUpIndex = 0;
+let meaningOrder = []; // Zero-based association indices, independent of recall position.
 let followUpStage = "recognition";
 let currentFollowUpStartedAt = "";
 let currentFollowUpStartedAtMs = 0;
@@ -466,6 +479,12 @@ function normalizeConfig(config) {
   normalized.stimulusOrderPolicy = orderParam === "counterbalanced_ba" || orderParam === "random" || orderParam === "fixed"
     ? orderParam
     : (normalized.randomizeStimuli ? "random" : "fixed");
+  if (config.stimulusOrderPolicy === "separated_random") {
+    normalized.stimulusOrderPolicy = "separated_random";
+    normalized.associationInstructionStyle = "free";
+    normalized.practiceCount = 0;
+    normalized.stimulusSubset = "all";
+  }
   normalized.followUp = normalizeFollowUp(normalized.followUp);
   normalized.stimuli = Array.isArray(normalized.stimuli)
     ? normalized.stimuli.map(item => String(item).trim()).filter(Boolean)
@@ -517,6 +536,7 @@ function normalizeFollowUp(followUp) {
     instructions: String(followUp.instructions || ""),
     recognition: {
       enabled: followUp.recognition?.enabled !== false,
+      timing: followUp.recognition?.timing || "delayed",
       heardWordMaxLength: clampInt(followUp.recognition?.heardWordMaxLength, 1, 80, 40),
       confidenceLabel: String(followUp.recognition?.confidenceLabel || "How clearly did you hear this word?"),
       leftLabel: String(followUp.recognition?.leftLabel || "Not at all"),
@@ -524,6 +544,7 @@ function normalizeFollowUp(followUp) {
     },
     semantic: {
       enabled: followUp.semantic?.enabled !== false,
+      format: followUp.semantic?.format || "probes",
       japaneseMeaningMaxLength: clampInt(followUp.semantic?.japaneseMeaningMaxLength, 1, 160, 80),
       meaningConfidenceLabel: String(followUp.semantic?.meaningConfidenceLabel || "How well do you know this word's meaning?"),
       responseConfidenceLabel: String(followUp.semantic?.responseConfidenceLabel || "How confident are you about your earlier associated words?"),
@@ -586,6 +607,19 @@ function buildStimulusOrder(config) {
     return [...ordered.slice(mid), ...ordered.slice(0, mid)];
   }
 
+  if (orderPolicy === "separated_random") {
+    const groups = config.separatedCueGroups;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      shuffle(ordered);
+      if (!ordered.some((word, i) => i && groups.some(group =>
+        group.includes(word) && group.includes(ordered[i - 1])))) return ordered;
+    }
+    throw new Error("Cannot separate the configured cue groups.");
+  }
+  return shuffle(ordered);
+}
+
+function shuffle(ordered) {
   for (let index = ordered.length - 1; index > 0; index--) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [ordered[index], ordered[swapIndex]] = [ordered[swapIndex], ordered[index]];
@@ -949,6 +983,9 @@ function localizedInstructions() {
         ? t("instructionsSpokenContinuousAudio")
         : t("instructionsSpokenContinuousText");
     }
+  } else if (experimentConfig.stimulusOrderPolicy === "separated_random") {
+    base = "30個の英単語を聞きます。思い浮かぶ英単語を1語ずつ、最大4語まで入力してください。";
+    if (immediateReport()) base += "毎回、連想の回答後に聞こえた英単語と確信度を答えます。最後に、各単語の意味を日本語で答えます。";
   } else if (experimentConfig.stimulusPresentation === "audio" && hasFollowUp()) {
     base = t("instructionsListeningFollowup");
   } else {
@@ -1027,7 +1064,7 @@ function applyLanguage() {
   const phaseBreakMessage = document.getElementById("phase-break-message");
   if (phaseBreakMessage) {
     const targetCount = Array.isArray(experimentConfig.stimuli) ? experimentConfig.stimuli.length : 30;
-    phaseBreakMessage.textContent = targetCount !== 30
+    phaseBreakMessage.textContent = immediateReport() ? t("recallIntro") : targetCount !== 30
       ? t("part1CompleteMessage")
           .replace(/\b30(?=\s+(?:listening\s+items|items)\b)/g, String(targetCount))
           .replaceAll("30個", `${targetCount}個`)
@@ -1341,6 +1378,8 @@ function startTest() {
   practiceResponses = [];
   responses = [];
   followUpResponses = [];
+  meaningOrder = stimuli.map((_, index) => index);
+  if (immediateReport()) shuffle(meaningOrder);
   completedAssociationBreakOrders = [];
   recordedItemWavs = new Map();
   autoDownloadTriggered = false;
@@ -1592,7 +1631,7 @@ function clearAudioArea() {
 }
 
 function nextStimulus(advanceTrigger = "manual") {
-  if (!testInProgress) return;
+  if (!testInProgress || !isAssociationOrPracticePhase()) return;
   if (experimentConfig.stimulusPresentation === "audio" && !currentResponseTimerStarted) {
     showInlineNotice("task-inline-notice", t("alertPlayAudio"), "warn");
     persistAutosave("advance_blocked_before_audio_play");
@@ -1669,8 +1708,22 @@ function nextStimulus(advanceTrigger = "manual") {
     audio: { ...currentAudioLog },
     spoken: spokenMeta
   });
+  if (immediateReport()) {
+    clearAudioArea();
+    activePhase = "followup";
+    followUpIndex = currentIndex;
+    followUpStage = "recognition";
+    document.getElementById("test-area").style.display = "none";
+    document.getElementById("followup-area").style.display = "block";
+    showFollowUpStep();
+    persistAutosave("association_locked");
+    return;
+  }
   persistAutosave("item_complete");
+  advanceAssociation();
+}
 
+function advanceAssociation() {
   currentIndex++;
   if (currentIndex < stimuli.length) {
     if (shouldShowAssociationBreak(currentIndex)) {
@@ -1748,6 +1801,19 @@ function completeAssociationTask() {
   }
 }
 
+function immediateReport() {
+  return experimentConfig?.followUp?.recognition?.timing === "immediate";
+}
+
+function followUpTrialIndex() {
+  return followUpStage === "semantic" && immediateReport() ? meaningOrder[followUpIndex] : followUpIndex;
+}
+
+function followUpComplete(record) {
+  if (immediateReport()) return Boolean(record.recognition?.endedAt && record.semantic?.endedAt);
+  return Boolean(record.recognition?.endedAt || record.semantic?.endedAt);
+}
+
 function hasFollowUp() {
   const followUp = experimentConfig.followUp || {};
   return Boolean(followUp.enabled && (followUp.recognition?.enabled || followUp.semantic?.enabled));
@@ -1772,13 +1838,13 @@ function startFollowUp() {
   }
   document.getElementById("followup-area").style.display = "block";
   followUpIndex = 0;
-  followUpStage = experimentConfig.followUp.recognition?.enabled ? "recognition" : "semantic";
+  followUpStage = !immediateReport() && experimentConfig.followUp.recognition?.enabled ? "recognition" : "semantic";
   showFollowUpStep();
   persistAutosave("followup_start");
 }
 
 function showFollowUpStep(options = {}) {
-  const stimulus = stimuli[followUpIndex];
+  const stimulus = stimuli[followUpTrialIndex()];
   const progress = document.getElementById("followup-progress");
   const title = document.getElementById("followup-title");
   const instruction = document.getElementById("followup-instruction");
@@ -1803,13 +1869,13 @@ function showFollowUpStep(options = {}) {
 
   if (followUpStage === "recognition") {
     title.textContent = t("itemLabel", { number: followUpIndex + 1 });
-    instruction.textContent = t("recognitionInstruction");
+    instruction.textContent = t(immediateReport() ? "heardNow" : "recognitionInstruction");
     cue.style.display = "none";
     cue.textContent = "";
     renderRecognitionForm(form);
   } else {
-    title.textContent = t("semanticTitle");
-    instruction.textContent = t("semanticInstruction");
+    title.textContent = t(immediateReport() ? "recallTitle" : "semanticTitle");
+    instruction.textContent = t(immediateReport() ? "recallInstruction" : "semanticInstruction");
     cue.style.display = "block";
     cue.textContent = stimulus;
     renderSemanticForm(form, stimulus);
@@ -1830,6 +1896,8 @@ function collectFollowUpFormDraft() {
   const draft = {
     text: {},
     range: {},
+    confidenceTouched: document.getElementById("heard-confidence")?.dataset.touched === "true",
+    unknown: Boolean(document.getElementById("meaning-unknown")?.checked),
     radio: {}
   };
   document.querySelectorAll("#followup-form input[type='text']").forEach(input => {
@@ -1857,9 +1925,14 @@ function restoreFollowUpFormDraft(draft) {
       input.value = value;
       const badge = document.getElementById(`${id}-value`);
       if (badge) {
-        badge.textContent = `${value}%`;
+        badge.textContent = immediateReport() && !draft.confidenceTouched ? "—" : `${value}%`;
       }
     }
+  }
+  if (draft.confidenceTouched) document.getElementById("heard-confidence").dataset.touched = "true";
+  if (draft.unknown) {
+    document.getElementById("meaning-unknown").checked = true;
+    document.getElementById("japanese-meaning").disabled = true;
   }
   for (const [name, value] of Object.entries(draft.radio || {})) {
     const input = Array.from(document.querySelectorAll(`input[name="${name}"]`))
@@ -1881,13 +1954,32 @@ function renderRecognitionForm(form) {
   });
   appendSlider(section, {
     id: "heard-confidence",
-    label: t("heardConfidenceLabel"),
+    label: t(immediateReport() ? "heardNowConfidence" : "heardConfidenceLabel"),
     leftLabel: t("notClearly"),
     rightLabel: t("veryClearly")
   });
 }
 
 function renderSemanticForm(form, stimulus) {
+  if (immediateReport()) {
+    appendTextField(form, {
+      id: "japanese-meaning", label: t("japaneseMeaningLabel"),
+      maxLength: experimentConfig.followUp.semantic.japaneseMeaningMaxLength
+    });
+    const answer = document.getElementById("japanese-meaning");
+    const label = document.createElement("label");
+    const unknown = document.createElement("input");
+    unknown.id = "meaning-unknown";
+    unknown.type = "checkbox";
+    unknown.addEventListener("input", () => {
+      answer.disabled = unknown.checked;
+      answer.setCustomValidity("");
+    });
+    answer.addEventListener("input", () => answer.setCustomValidity(""));
+    label.append(unknown, " ", t("dontKnowOption"));
+    form.appendChild(label);
+    return;
+  }
   const selfReportSection = appendFollowUpSection(form, t("meaningSection"));
   appendSlider(selfReportSection, {
     id: "meaning-confidence",
@@ -1943,7 +2035,7 @@ function appendTextField(parent, { id, label, maxLength, placeholder }) {
   input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.isComposing) {
       event.preventDefault();
-      if (id === "heard-word" && followUpStage === "recognition") {
+      if (id === "heard-word" && followUpStage === "recognition" && !immediateReport()) {
         nextFollowUpStep();
       }
     }
@@ -1963,7 +2055,7 @@ function appendSlider(parent, { id, label, leftLabel, rightLabel }) {
   const valueBadge = document.createElement("span");
   valueBadge.id = `${id}-value`;
   valueBadge.className = "slider-value-badge";
-  valueBadge.textContent = "50%";
+  valueBadge.textContent = immediateReport() ? "—" : "50%";
   labelEl.append(labelText, valueBadge);
   const input = document.createElement("input");
   input.type = "range";
@@ -1973,8 +2065,12 @@ function appendSlider(parent, { id, label, leftLabel, rightLabel }) {
   input.step = "1";
   input.value = "50";
   input.addEventListener("input", () => {
+    input.dataset.touched = "true";
     valueBadge.textContent = `${input.value}%`;
   });
+  if (immediateReport()) {
+    input.addEventListener("click", () => input.dispatchEvent(new Event("input", { bubbles: true })));
+  }
   const labels = document.createElement("div");
   labels.className = "slider-labels";
   const left = document.createElement("span");
@@ -2063,6 +2159,13 @@ function nextFollowUpStep() {
 
   if (followUpStage === "recognition") {
     collectRecognitionResponse();
+    if (immediateReport()) {
+      activePhase = "association";
+      document.getElementById("followup-area").style.display = "none";
+      document.getElementById("test-area").style.display = "block";
+      advanceAssociation();
+      return;
+    }
     if (experimentConfig.followUp.semantic?.enabled) {
       followUpStage = "semantic";
       showFollowUpStep();
@@ -2070,12 +2173,20 @@ function nextFollowUpStep() {
       return;
     }
   } else {
+    if (immediateReport()) {
+      const answer = document.getElementById("japanese-meaning");
+      if (!answer.disabled && !answer.value.trim()) {
+        answer.setCustomValidity(t("recallRequired"));
+        answer.reportValidity();
+        return;
+      }
+    }
     collectSemanticResponse();
   }
 
   followUpIndex++;
   if (followUpIndex < stimuli.length) {
-    followUpStage = experimentConfig.followUp.recognition?.enabled ? "recognition" : "semantic";
+    followUpStage = !immediateReport() && experimentConfig.followUp.recognition?.enabled ? "recognition" : "semantic";
     showFollowUpStep();
     persistAutosave("followup_item_complete");
   } else {
@@ -2084,12 +2195,12 @@ function nextFollowUpStep() {
 }
 
 function ensureFollowUpRecord() {
-  const stimulusOrder = followUpIndex + 1;
+  const stimulusOrder = followUpTrialIndex() + 1;
   let record = followUpResponses.find(item => item.stimulusOrder === stimulusOrder);
   if (!record) {
     record = {
       stimulusOrder,
-      stimulus: stimuli[followUpIndex],
+      stimulus: stimuli[followUpTrialIndex()],
       recognition: {},
       semantic: {
         probes: {}
@@ -2107,7 +2218,8 @@ function collectRecognitionResponse() {
     endedAt: new Date().toISOString(),
     reactionTimeMs: Math.round(performance.now() - currentFollowUpStartedAtMs),
     heardWord: document.getElementById("heard-word")?.value.trim() || "",
-    heardConfidence: document.getElementById("heard-confidence")?.value || ""
+    heardConfidence: immediateReport() && !document.getElementById("heard-confidence").dataset.touched
+      ? "" : document.getElementById("heard-confidence")?.value || ""
   };
 }
 
@@ -2120,7 +2232,9 @@ function collectSemanticResponse() {
     reactionTimeMs: Math.round(performance.now() - currentFollowUpStartedAtMs),
     meaningConfidence: document.getElementById("meaning-confidence")?.value || "",
     responseConfidence: document.getElementById("response-confidence")?.value || "",
-    japaneseMeaning: document.getElementById("japanese-meaning")?.value.trim() || "",
+    recallOrder: followUpIndex + 1,
+    unknown: Boolean(document.getElementById("meaning-unknown")?.checked),
+    japaneseMeaning: document.getElementById("meaning-unknown")?.checked ? "" : document.getElementById("japanese-meaning")?.value.trim() || "",
     probes: {}
   };
 
@@ -2371,6 +2485,9 @@ function followUpCsvHeaders() {
   return [
     "FollowUpEnabled",
     "FollowUpCompleted",
+    "RecognitionTiming",
+    "MeaningRecallOrder",
+    "MeaningUnknown",
     "FollowUpRecognitionStartedAt",
     "FollowUpRecognitionEndedAt",
     "FollowUpRecognitionRT(ms)",
@@ -2402,11 +2519,14 @@ function followUpCsvValues(response) {
   const recognition = record.recognition || {};
   const semantic = record.semantic || {};
   const probes = semantic.probes || {};
-  const completed = Boolean(recognition.endedAt || semantic.endedAt);
+  const completed = followUpComplete(record);
 
   return [
     hasFollowUp(),
     completed,
+    experimentConfig.followUp.recognition?.timing || "none",
+    semantic.recallOrder ?? "",
+    semantic.unknown ?? "",
     recognition.startedAt || "",
     recognition.endedAt || "",
     recognition.reactionTimeMs || "",
@@ -2576,6 +2696,7 @@ function buildResultsPayload(options = {}) {
       timerSeconds: experimentConfig.timerSeconds,
       randomizeStimuli: experimentConfig.randomizeStimuli,
       followUpEnabled: hasFollowUp(),
+      recognitionTiming: experimentConfig.followUp.recognition?.timing || "none",
       followUpSchemaVersion: experimentConfig.followUp?.schemaVersion || ""
     },
     participant: {
@@ -2601,7 +2722,8 @@ function buildResultsPayload(options = {}) {
       completedResponseCount: responses.length,
       followUpIndex,
       followUpStage: activePhase === "followup" ? followUpStage : "",
-      completedFollowUpCount: followUpResponses.filter(item => item.semantic?.endedAt || item.recognition?.endedAt).length,
+      completedFollowUpCount: followUpResponses.filter(followUpComplete).length,
+      meaningTrialOrders: hasFollowUp() ? meaningOrder.map(i => i + 1) : [],
       completedAssociationBreakOrders,
       totalStimuli: stimuli.length,
       practiceCompletedCount: practiceResponses.length,
@@ -2624,8 +2746,10 @@ function collectCurrentDraft() {
   if (activePhase === "followup") {
     return {
       phase: "followup",
-      stimulusOrder: followUpIndex + 1,
-      stimulus: stimuli[followUpIndex] || "",
+      stimulusOrder: followUpTrialIndex() + 1,
+      meaningRecallOrder: followUpStage === "semantic" ? followUpIndex + 1 : "",
+      form: collectFollowUpFormDraft(),
+      stimulus: stimuli[followUpTrialIndex()] || "",
       followUpStage,
       elapsedOnFollowUpStepMs: currentFollowUpStartedAtMs ? Math.round(performance.now() - currentFollowUpStartedAtMs) : ""
     };

@@ -435,6 +435,7 @@ code {
       <div>
         <label for="stimulus-order-select" data-i18n="labelOrder">Item Order / Counterbalancing</label>
         <select id="stimulus-order-select">
+          <option value="separated_random" disabled hidden data-i18n="optOrdSeparated">Random, separated related cues</option>
           <option value="fixed" data-i18n="optOrdFixed">Fixed canonical order (default)</option>
           <option value="counterbalanced_ba" data-i18n="optOrdCounter">Counterbalanced block order (Half B → Half A)</option>
           <option value="random" data-i18n="optOrdRandom">Randomized order</option>
@@ -565,6 +566,8 @@ const RESEARCHER_I18N = {
     optSubA: "Parallel Half-Form A (15 matched cues)",
     optSubB: "Parallel Half-Form B (15 matched cues)",
     labelOrder: "Item Order / Counterbalancing",
+    optOrdSeparated: "Random, separated related cues",
+    pillImmediate: "Immediate report + shuffled Japanese recall",
     optOrdFixed: "Fixed canonical order (default)",
     optOrdCounter: "Counterbalanced block order (Half B → Half A)",
     optOrdRandom: "Randomized order",
@@ -669,6 +672,8 @@ const RESEARCHER_I18N = {
     optSubA: "平行ハーフ Form A（品詞・心理言語特性マッチ済み15語）",
     optSubB: "平行ハーフ Form B（品詞・心理言語特性マッチ済み15語）",
     labelOrder: "提示順序・カウンターバランス",
+    optOrdSeparated: "関連語の隣接を避けてランダム提示",
+    pillImmediate: "各問直後の聞き取り確認＋順序を変えた日本語意味再生",
     optOrdFixed: "固定順序（標準）",
     optOrdCounter: "ブロック順入替（Half B → Half A）",
     optOrdRandom: "ランダム順",
@@ -1024,7 +1029,7 @@ function renderSessionSummaryAndCount(config) {
     subset === "all"
       ? rt("pillCuesAll", { count: activeCount })
       : rt("pillCuesHalf", { count: activeCount, form: subset === "form_a" ? "Form A" : "Form B" }),
-    hasFollowUp ? rt("pillFollowUp") : rt("pillAssocOnly"),
+    config.followUp?.recognition?.timing === "immediate" ? rt("pillImmediate") : hasFollowUp ? rt("pillFollowUp") : rt("pillAssocOnly"),
     rt(langPillKey),
     rt("pillEstMin", { min: estMinutes })
   ];
@@ -1057,6 +1062,21 @@ async function updateSelectedExperiment() {
     return;
   }
   const config = await loadConfig(experiment);
+  const separated = config.stimulusOrderPolicy === "separated_random";
+  const order = document.getElementById("stimulus-order-select");
+  const subset = document.getElementById("stimulus-subset-select");
+  const instruction = document.getElementById("instruction-style-select");
+  const practice = document.getElementById("practice-count-select");
+  order.disabled = subset.disabled = instruction.disabled = practice.disabled = separated;
+  order.options[0].hidden = !separated;
+  if (separated) {
+    instruction.value = "free";
+    practice.value = "auto";
+    order.value = "separated_random";
+    subset.value = "all";
+  } else if (order.value === "separated_random") {
+    order.value = "fixed";
+  }
   const isDiscreteSpoken = config.responseModality === "spoken" && config.spokenTaskStyle === "discrete_naming";
   document.getElementById("discrete-advance-wrapper").style.display = isDiscreteSpoken ? "block" : "none";
   if (isDiscreteSpoken && config.discreteAdvanceMode) {

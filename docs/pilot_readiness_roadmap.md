@@ -1,16 +1,34 @@
 # Updated Lex30 Pilot Readiness Roadmap
 
-This roadmap separates construct/form decisions, administration readiness,
-scoring-policy decisions, reviewer calibration, pilot psychometrics, and
-final-form validation. The current v0.4 listening follow-up form is suitable for
-frozen pilot administration and descriptive QC, not for consequential placement,
-grading, or final-form claims.
+The next low-stakes Japanese EFL pilot measures English words produced in timed
+association to spoken cues. The v0.6 protocol below supersedes the initial
+fixed-order v0.4 plan. Frozen files preserve materials. Placement,
+grading and individual diagnoses remain outside the study scope. Keep v0.4 for historical replication only.
+
+## Revision priorities and acceptance evidence
+
+| Priority | Revision | Software acceptance | Evidence still required from learners |
+| --- | --- | --- | --- |
+| 1 | Immediate heard-word report (issue 2) | After each locked response, capture heard word and confidence with no cue, replay or feedback. Break after check 15. Provide an association-only control. | Randomly assign A/B, compare production, K2+ count and first onset with uncertainty. Check spelling, replays and audio ambiguity. |
+| 1 | Japanese meaning recall (issue 3) | Replace the 99 predictable choices with 30 independently shuffled written prompts, including explicit unknown. Preserve original trial keys through export and recovery. | Double-code responses and compare strict and katakana-inclusive decisions. Test any future choice module separately for balanced keys and distractor quality. |
+| 2 | Cue selection (issue 1) | Screen a 60–90 cue pool, separate related cues in randomized orders and report first-response dominance, entropy, nonresponse, identification, K2+ yield and item-rest evidence. | Collect comparable responses per candidate across proficiency levels and orders. Review loanwords, sense and pronunciation, then choose and independently validate 30. |
+| 2 | Interpret non-production (issue 4) | Distinguish K1-only, empty and unresolved responses. Restrict the conditional denominator to supported cue identification and meaning. Separate matched-target recall research. | Compare preselected identical targets across form and meaning recall before making any cross-task inference. |
+| 2 | Quantity and frequency (issue 5) | Retain the NJ8 token benchmark. Compare output, tokens, types and proportion, external associations and separate slot models. | Obtain independent productive and receptive criteria, retest data and a held-out sample before choosing a primary score. |
+
+The revisions draw on [original cue criteria](https://doi.org/10.1016/S0346-251X%2899%2900058-5),
+[phonological knowledge](https://doi.org/10.1111/lang.12668),
+[meaning recall and recognition](https://doi.org/10.1177/02655322231162853),
+[loanword effects](https://doi.org/10.1080/15434303.2016.1210611),
+[form and meaning recall](https://doi.org/10.1080/15434303.2019.1649409),
+[Lex30 and speaking](https://doi.org/10.1080/09571736.2016.1191527) and
+[association task validation](https://doi.org/10.1017/S0272263121000164).
+Thresholds, timing and control conditions are local pilot decisions.
 
 ## Current Status
 
 Implemented and usable now:
 
-- Frozen v0.4 listening follow-up administration with config/audio hashes.
+- Both v0.6 conditions with frozen config and audio hashes. See the [collection design](pilot_data_collection_design.md#revision-pilot-workflow) for the end-to-end procedure.
 - Researcher preflight for config, freeze metadata, and audio availability.
 - Browser CSV/JSON exports with session, timing, audio-play, autosave, and
   follow-up data.
@@ -20,11 +38,12 @@ Implemented and usable now:
 - Batch analysis workbook with `Decision_Summary`, `Data_Dictionary`, QC sheets,
   review items, psychometrics, cue-level score matrix, token-level scoring, and
   manifest.
-- Workbook-only manual decision columns for researcher notes.
+- Workbook decision columns for researcher notes and separate, importable
+  independent ratings for heard-word and Japanese-meaning responses.
 - Raw-batch validation against selected experiment metadata/stimuli.
 - Output-directory overwrite protection unless `--force` is explicitly used.
 - Session-level scoring summaries through `analysis_session_key`.
-- v0.4 browser blocking for multiword answer slots, with legacy/recovery
+- v0.6 browser blocking for multiword answer slots, with legacy/recovery
   multiword QC and response-slot denominator score percentages retained.
 - Analysis manifest script/data hashes and runtime metadata.
 - Cue score matrix, descriptive Cronbach-alpha diagnostics, split-half
@@ -64,9 +83,8 @@ before adding more implementation or collecting larger samples.
 
 Working decision for the next pilot:
 
-- Treat `updated-listening-easycue-posbalanced-followup-pilot-v0.4` as the
-  default administration form because its config and audio/follow-up layout are
-  frozen.
+- Use `listening-recall-v0.6` as the revised pilot and
+  `listening-control-v0.6` as its association-only comparator.
 - Treat `updated-written-easycue-posbalanced-pilot-v0.3` as a comparison or
   development form until its own status, administration design, and validation
   plan are documented.
@@ -160,7 +178,7 @@ Goal: write a stable scoring specification before interpreting pilot scores.
 Pilot policy now documented in `docs/scoring_policy.md`:
 
 1. Multiword answer slots.
-   The current v0.4 browser asks participants to add one English word at a time
+   The current v0.6 browser asks participants to add one English word at a time
    and blocks multiword advance. The scorer still reports `multiword_response_slots` and
    `extra_tokens_in_response_slots` for legacy/recovered rows.
 
@@ -252,10 +270,8 @@ Design tasks:
    pilot as item/QC evidence only.
 
 3. Order effects.
-   v0.3 currently uses fixed order. Decide whether fixed order is part of the
-   standard administration or whether a randomized/counterbalanced pilot version
-   is needed for item-retention evidence. At minimum, analyze `StimulusOrder`
-   effects.
+   Use constrained random order in both v0.6 arms. Inspect actual presentation
+   position and response slot separately from canonical cue identity.
 
 4. Modality comparison.
    If the listening version is intended as a parallel form, collect written and
@@ -346,18 +362,34 @@ Gate to consequential use:
 - Score interpretation is tied to the validated population and use case.
 - Limitations of the listening modality and GPT review metadata are explicit.
 
-## Immediate Next Sprint
+## Implementation and remaining evidence
 
-Recommended next implementation order:
+Both first-priority changes and the three second-priority analysis paths are
+implemented for local rehearsal. Browser tests exercise both 30-cue flows,
+language switching, committed responses and the shuffled meaning keys.
+Regression tests cover scoring, missing answers, adjudication and recovery.
+Simulated data establish software behavior only.
 
-1. Confirm the `TBD` fields in `docs/pilot_data_collection_design.md` for the
-   actual participant batch.
-2. Complete perceptual audio QC with `docs/audio_perceptual_qc_checklist.md`.
-3. Run a reviewer-calibration pass using `docs/scoring_policy.md` and
-   `docs/reviewer_calibration_protocol.md`.
-4. Inspect `Sensitivity` before finalizing the multiword-slot policy.
-5. If external criteria are collected, inspect `External_Criteria` and
-   `Criterion_Correlations` after participant QC decisions.
+1. Complete [independent audio checks](audio_perceptual_qc_checklist.md) and
+   pilot the instructions. Predefine assignment, exclusion rules, precision
+   targets and acceptable changes in output and latency. Randomize learners
+   within proficiency bands to A or B. Inspect the differences and intervals
+   before retaining the immediate report in a larger study.
+2. Have two reviewers score heard forms and Japanese meanings independently.
+   Resolve disagreement and compare strict and katakana-inclusive results.
+   Keep the original multiple-choice module in the historical version.
+3. Review pronunciation, loanwords and sense ambiguity for the 60 candidates.
+   Prepare audio and glosses for reviewed alternatives under a separate form ID.
+   Balance exposure across proficiency levels and positions, then examine cue
+   diagnostics before proposing substitutions. Confirm the selected 30 using a
+   separate sample.
+4. Use the conditional non-production rate descriptively. If the research
+   question concerns specific words, collect the independent form and meaning
+   ratings for prespecified targets and link them separately.
+5. Compare quantity, frequency, type and proportion measures against independent
+   productive and receptive criteria. Inspect retest agreement and hold-out
+   performance before selecting a primary score. Preserve the historical
+   benchmark for comparison.
 
 ## Operational Rules
 
@@ -367,6 +399,6 @@ Recommended next implementation order:
 - Keep browser JSON files as raw archives; use CSV as the primary batch-analysis
   input.
 - Treat LLM/GPT output as optional review metadata, not primary scoring.
-- Treat v0.3 as a frozen pilot, not a validated final form.
+- Treat all releases as pilots until validated for a stated use.
 - Treat written/listening comparisons as a design question, not as an automatic
   consequence of sharing the same cue list.

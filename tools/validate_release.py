@@ -15,7 +15,7 @@ from freeze_experiment import audio_file_for, verify_freeze
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_EXPERIMENT_ID = "updated-listening-easycue-posbalanced-followup-pilot-v0.4"
+DEFAULT_EXPERIMENT_ID = "listening-recall-v0.6"
 
 
 class IdCollector(HTMLParser):
@@ -75,16 +75,17 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
         return None
 
     config = load_json(config_path)
+    revised = experiment_id in {"listening-recall-v0.6", "listening-control-v0.6"}
     expected_values = {
         "experimentId": experiment_id,
         "mode": "listening",
         "stimulusPresentation": "audio",
         "responseCount": 4,
         "timerSeconds": 30,
-        "randomizeStimuli": False,
+        "randomizeStimuli": revised,
         "singleWordPerResponse": True,
-        "dataExportSchemaVersion": "lex30-browser-results-v3",
-        "pilotStatus": "frozen_followup_pilot",
+        "dataExportSchemaVersion": "lex30-browser-results-v5" if revised else "lex30-browser-results-v3",
+        "pilotStatus": "revision_pilot" if revised else "frozen_followup_pilot",
     }
     for key, expected in expected_values.items():
         if config.get(key) != expected:
@@ -98,12 +99,20 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
 
     breaks = config.get("breaks") or {}
     if breaks.get("enabled") is not True:
-        errors.append("v0.4 break setting is not enabled")
+        errors.append("Association break setting is not enabled")
     if breaks.get("associationAfterStimulusOrders") != [15]:
         errors.append(f"Break order is {breaks.get('associationAfterStimulusOrders')!r}, expected [15]")
 
     follow_up = config.get("followUp") or {}
-    if follow_up.get("enabled") is not True:
+    if revised:
+        enabled = experiment_id == "listening-recall-v0.6"
+        if (config.get("stimulusOrderPolicy") != "separated_random" or not config.get("separatedCueGroups")
+                or any(follow_up.get(k, {}).get("enabled") is not enabled for k in ("recognition", "semantic"))
+                or follow_up.get("enabled") is not enabled or follow_up.get("probes")
+                or follow_up["recognition"].get("timing") != ("immediate" if enabled else "none")
+                or follow_up["semantic"].get("format") != ("japanese_recall" if enabled else "none")):
+            errors.append("Invalid immediate/control protocol, order policy or unexpected probe keys")
+    elif follow_up.get("enabled") is not True:
         errors.append("Follow-up section is not enabled")
 
     instructions = str(config.get("instructions") or "")
@@ -266,7 +275,9 @@ def main(argv: list[str] | None = None) -> int:
     config = check_config_and_manifest(args.experiment_id, errors, warnings)
     if config:
         check_audio(config, errors)
-        check_followup_probes(config, errors)
+        if config.get("pilotStatus") == "frozen_followup_pilot":
+            check_followup_probes(config, errors)
+            warnings.append("Legacy replication only. All original probe keys are in position one.")
     check_html_and_js(errors)
     if not args.skip_node_check:
         run_node_check(errors, warnings)
@@ -291,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"- stimuli/audio: {stimulus_count}")
     print("- freeze manifest: OK")
     print("- one-at-a-time UI wiring: OK")
-    print("- follow-up probes: OK")
+    print("- follow-up configuration: OK")
     return 0
 
 

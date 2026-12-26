@@ -48,7 +48,7 @@ index.html?experiment=lex30-original-written-v1
 
 Experiment definitions live in `experiments.json`, with detailed settings under
 `configs/`. The current recommended administration version is
-`updated-listening-easycue-posbalanced-followup-pilot-v0.4`. The original
+`listening-recall-v0.6`. The original
 written Lex30 baseline, `lex30-original-written-v1`, remains registered for
 comparison and preserves the existing 30 written cue words, 4 responses per cue,
 and 30 seconds per cue. Updated Lex30 versions are also registered:
@@ -64,13 +64,18 @@ and 30 seconds per cue. Updated Lex30 versions are also registered:
 - `updated-written-spoken-discrete-pilot-v0.5`
 - `updated-listening-spoken-continuous-pilot-v0.5`
 - `updated-listening-spoken-discrete-pilot-v0.5`
+- `listening-control-v0.6` (A, associations only)
+- `listening-recall-v0.6` (B, default for pilot rehearsal)
 
-The listening POS-balanced follow-up v0.4 pilot is the current default for
-administration. It keeps the 30-cue Lex30 free-association core and adds
-post-association recognition, Japanese-meaning, confidence-slider, and receptive
-semantic probe fields. The earlier listening POS-balanced v0.3 pilot remains
-registered as the no-follow-up listening form with the same approved Matilda
-American English audio. The four v0.5 spoken pilots reuse the same 30 cues across
+Both v0.6 arms use the same 30 recordings, constrained random order, four
+written response slots and a break after item 15. B collects a heard-word
+report and confidence after each locked trial, then Japanese meanings in a
+separate shuffled order. The v0.4 choice items remain available for replication.
+See the [revision roadmap](docs/pilot_readiness_roadmap.md) and the
+[arm assignment and analysis procedure](docs/pilot_data_collection_design.md#revision-pilot-workflow).
+The v0.6 settings lock practice, instructions, subset and order across arms.
+
+The four v0.5 spoken pilots reuse the same 30 cues across
 written (`text`) and listening (`audio`) stimulus presentation and compare
 continuous 4-word spoken production (`continuous_4`) against word-by-word
 discrete naming (`discrete_naming`). On `researcher.html`, researchers can filter
@@ -87,10 +92,10 @@ toggle in controlled sessions), and test microphone permission before
 sharing a link. None of these
 forms is a psychometrically validated final test.
 
-The v0.4 listening follow-up freeze file is:
+Each arm has a separate freeze file. The default is
 
 ```text
-configs/updated-listening-easycue-posbalanced-followup-pilot-v0.4.freeze.json
+configs/listening-recall-v0.6.freeze.json
 ```
 
 It records the config hash, stimulus profile hash, and all 30 MP3 hashes. To
@@ -98,25 +103,26 @@ regenerate this reproducibility lock file after an intentional config or audio
 change:
 
 ```bash
-python3 tools/freeze_experiment.py updated-listening-easycue-posbalanced-followup-pilot-v0.4
+python3 tools/freeze_experiment.py listening-recall-v0.6
 ```
 
 To verify that the frozen config and audio files still match the lock file:
 
 ```bash
-python3 tools/freeze_experiment.py updated-listening-easycue-posbalanced-followup-pilot-v0.4 --verify
+python3 tools/freeze_experiment.py listening-recall-v0.6 --verify
 ```
 
 Before a formal pilot batch, run the broader release-readiness check:
 
 ```bash
 python3 tools/validate_release.py
+python3 tools/validate_release.py listening-control-v0.6
 ```
 
-This checks the default v0.4 registry entry, config invariants, freeze manifest,
+This checks the default v0.6 registry entry, config invariants, freeze manifest,
 audio file presence, one-at-a-time participant UI wiring, bilingual English-only
 instructions, automatic-download wiring, researcher preflight wiring, and
-follow-up probe coverage.
+follow-up settings for the selected arm.
 
 Downloaded CSV files include experiment metadata columns such as `ExperimentId`,
 `ExperimentVersion`, `Mode`, `InterfaceLanguage`, `StimulusSetId`,
@@ -124,13 +130,13 @@ Downloaded CSV files include experiment metadata columns such as `ExperimentId`,
 `ParticipantSessionId`, item-level start/end
 timestamps, advance trigger, audio file path, audio play count, audio ended
 count, audio load/playability/error states, autoplay-blocked state, and the
-audio-mode timer-start marker. Listening v0.4 also records
+audio-mode timer-start marker. Listening v0.6 also records
 `CompletedAssociationBreakOrders` for the mid-task break. The original
 `Participant`, `Stimulus`, `Answer1`-`Answer4`, and
 `ReactionTime(ms)` columns are still present, so the scoring CLI remains
-compatible. The v0.4 CSV also includes follow-up recognition, confidence,
-Japanese-meaning, and receptive semantic-probe columns. The browser also exports
-JSON with `schemaVersion: lex30-browser-results-v3`; use JSON as the fuller raw
+compatible. Version 0.6 records `RecognitionTiming`, `MeaningRecallOrder` and
+`MeaningUnknown`. The browser exports JSON with schema
+`lex30-browser-results-v5`. Use JSON as the fuller raw
 archive and CSV as the spreadsheet/scoring input.
 
 All three browser views (`index.html`, `researcher.html`, and
@@ -214,7 +220,7 @@ for the selected version, including the appropriate `--experiment-id`:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4
+  --experiment-id listening-recall-v0.6
 ```
 
 By default, the pipeline stops if raw CSV metadata or stimulus words do not
@@ -240,15 +246,16 @@ It writes a timestamped folder under `results/analysis/` with:
   profile (frequency sophistication including polytomous type/clang-filtered/EB-smoothed
   indices, retrieval fluency/time-cutoff sensitivity, phonological/clang &
   homophone bounds, lexical network diversity/chaining, psycholinguistic
-  depth/derivational richness, and v0.4 receptive–productive bottleneck
-  diagnostics). See `python3 tools/simulate_lex30_scoring.py` for the 4-scenario
+  depth/derivational richness, and conditional K2+ non-production in B). See `python3 tools/simulate_lex30_scoring.py` for the 4-scenario
   Japanese EFL psychometric simulation benchmark comparing binary vs. secondary
   indices.
+- `trial_evidence.csv`, `slot_outcomes.csv` and `cue_screening.csv` for v0.6.
+  B also exports `recall_rating.csv` for independent review. Use
+  `--recall-review` for adjudicated decisions.
 - `external_criteria_linked.csv`, if `--external-criteria` is supplied:
   participant/session summaries linked to the supplied external criterion CSV.
 - `external_criteria_correlations.csv`, if `--external-criteria` is supplied:
-  descriptive Pearson correlations between Lex30 score fields and numeric
-  external criterion fields.
+  raw and output-adjusted correlations, paired counts and approximate 95% intervals.
 - `cue_score_matrix.csv`: session-by-cue token-score matrix for pilot item and
   reliability diagnostics.
 - `psychometrics_summary.csv`: descriptive pilot reliability/distribution
@@ -283,7 +290,7 @@ Then run:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports \
-  --experiment-id updated-listening-easycue-posbalanced-followup-pilot-v0.4 \
+  --experiment-id listening-recall-v0.6 \
   --external-criteria path/to/external_criteria.csv
 ```
 
@@ -494,7 +501,7 @@ approximated with SUBTLEX-US contextual diversity and `wordfreq` Zipf frequency.
 
 ## Audio Stimuli
 
-The current v0.4 listening follow-up form reuses the approved v0.3 audio files
+Each v0.6 listening form reuses the approved v0.3 audio files
 under:
 
 ```text
