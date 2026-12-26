@@ -1,11 +1,33 @@
 # Updated Lex30 Pilot Readiness Roadmap
 
 The next low-stakes Japanese EFL pilot measures English words produced in timed
-association to spoken cues. The v0.6 protocol below supersedes the initial
-fixed-order v0.4 plan. Frozen files preserve materials. Placement,
+association to spoken cues. The v0.7 pilot builds on the two v0.6 arms. Keep all earlier
+forms available for replication and use a separate directory per experiment. Frozen files preserve materials. Placement,
 grading and individual diagnoses remain outside the study scope. Keep v0.4 for historical replication only.
 
-## Revision priorities and acceptance evidence
+## Roadmap after the v0.6 review
+
+The issue numbers below refer to the review of v0.6. The v0.6 work is recorded separately below.
+The local default is v0.7 B. Publication, learner data collection and final score selection are separate decisions.
+
+| Milestone | Review issue | Change and acceptance criterion |
+| --- | --- | --- |
+| v0.7 | 1. Repetition | Keep the historical token count. Count qualifying normalized heads once across 30 trials, report valid output, unique types, proportions and within/across-cue reuse. Independently code semantic, collocational, form-based, indirect, unrelated and unclear responses. Reusing one word in 120 slots must yield at most one type. |
+| v0.7 | 3. Off-list responses | Separate English validity from frequency. Audit NJ8, BNC/COCA and NGSL, adjudicate unfamiliar forms and corrections, compare benchmark, extended and continuous scores. Bound non-production over all supported cues, including unresolved trials. Check rank changes and criterion correlations by proficiency before adopting a rule. |
+| v0.7 | 4. Japanese recall | Distinguish clear gloss, different-form loanword, possible transcription and wrong/unknown. Ask for a paraphrase only after all meanings. Keep original, clarification, adjudication and sensitivity results. Compare independent ratings, category agreement and Cohen’s kappa by item and proficiency. |
+| v0.8 | 2. Interference | Pilot single-play A (association), B (immediate report and later meanings) and C (later meanings plus waits matched to pilot B). Randomize within proficiency strata. Separate technical retries and record time from playback to report. Use independent listening checks. Predefine meaningful bounds and power for TOST on output, K2+ types and first onset. Require 90% intervals within bounds. ±0.20 SD is a planning example only. B versus C still includes anticipation and typing. |
+| v0.8 → v0.9 | 5. Cue norms | Prepare the 30 alternatives and balance 60 cues in 30-item forms across three proficiency strata. Estimate first-response and any-of-four probabilities separately. With 50 usable first responses per cue per stratum, 80% yield implies about 375 learners before precision checks. Inspect recognition and meaning below 90%, dominance ≥50%, bottom-quartile entropy or yield, empty trials above 10%, item-rest below .20, subgroup and loanword effects. Flags prompt review. Confirm the selected 30 in an independent sample. |
+| v1.0 | Validation | Compare candidate scores with independent productive and receptive criteria, retest agreement, parallel forms and held-out performance. Assess rank shifts, differential missingness and score precision before any change of intended use. |
+
+Evidence informing these decisions includes [task effects on vocabulary scores](https://doi.org/10.1002/tesq.356),
+[lexical counting rules](https://doi.org/10.7820/vli.v10.2.mizumoto),
+[loanword effects in Japanese](https://doi.org/10.29140/vli.v13n1.1234),
+[equivalence testing](https://doi.org/10.1177/1948550617697177) and
+[multiple-response association norms](https://doi.org/10.3758/s13428-018-1115-7).
+The thresholds and scoring rules are pilot choices. See the [scoring policy](scoring_policy.md)
+and [study workflow](pilot_data_collection_design.md).
+
+## Historical v0.6 priorities and acceptance evidence
 
 | Priority | Revision | Software acceptance | Evidence still required from learners |
 | --- | --- | --- | --- |
@@ -26,9 +48,14 @@ Thresholds, timing and control conditions are local pilot decisions.
 
 ## Current Status
 
-Implemented and usable now:
+Local v0.7 checks cover both 30-cue arms, B with and without clarification,
+the two v0.6 flows, backup recovery, repeated heads in 120 slots, off-list
+adjudication, two-rater agreement, missing-data bounds and paired rank changes.
+The inputs are simulated. Selection of the primary score still requires learner data.
 
-- Both v0.6 conditions with frozen config and audio hashes. See the [collection design](pilot_data_collection_design.md#revision-pilot-workflow) for the end-to-end procedure.
+### Available for pilot rehearsal
+
+- Both v0.7 conditions with frozen config and audio hashes. Both v0.6 conditions remain available. See the [collection design](pilot_data_collection_design.md#revision-pilot-workflow) for the end-to-end procedure.
 - Researcher preflight for config, freeze metadata, and audio availability.
 - Browser CSV/JSON exports with session, timing, audio-play, autosave, and
   follow-up data.
@@ -39,11 +66,11 @@ Implemented and usable now:
   review items, psychometrics, cue-level score matrix, token-level scoring, and
   manifest.
 - Workbook decision columns for researcher notes and separate, importable
-  independent ratings for heard-word and Japanese-meaning responses.
+  independent ratings for produced words, cue relations, heard words and meanings.
 - Raw-batch validation against selected experiment metadata/stimuli.
 - Output-directory overwrite protection unless `--force` is explicitly used.
 - Session-level scoring summaries through `analysis_session_key`.
-- v0.6 browser blocking for multiword answer slots, with legacy/recovery
+- v0.7 browser blocking for multiword answer slots, with legacy/recovery
   multiword QC and response-slot denominator score percentages retained.
 - Analysis manifest script/data hashes and runtime metadata.
 - Cue score matrix, descriptive Cronbach-alpha diagnostics, split-half
@@ -83,8 +110,8 @@ before adding more implementation or collecting larger samples.
 
 Working decision for the next pilot:
 
-- Use `listening-recall-v0.6` as the revised pilot and
-  `listening-control-v0.6` as its association-only comparator.
+- Use `listening-recall-v0.7` as the revised pilot and
+  `listening-control-v0.7` as its association-only comparator.
 - Treat `updated-written-easycue-posbalanced-pilot-v0.3` as a comparison or
   development form until its own status, administration design, and validation
   plan are documented.
@@ -178,9 +205,9 @@ Goal: write a stable scoring specification before interpreting pilot scores.
 Pilot policy now documented in `docs/scoring_policy.md`:
 
 1. Multiword answer slots.
-   The current v0.6 browser asks participants to add one English word at a time
-   and blocks multiword advance. The scorer still reports `multiword_response_slots` and
-   `extra_tokens_in_response_slots` for legacy/recovered rows.
+   The current v0.7 browser asks participants to add one English word at a time
+   and blocks multiword advance. v0.7 rejects multiword slots in analysis.
+   Historical forms retain multiword counts and sensitivity checks.
 
 2. Spelling and typo handling.
    Typed responses are preserved. Automatic GPT correction is outside the
@@ -270,7 +297,7 @@ Design tasks:
    pilot as item/QC evidence only.
 
 3. Order effects.
-   Use constrained random order in both v0.6 arms. Inspect actual presentation
+   Use constrained random order in both v0.6 and v0.7 arms. Inspect actual presentation
    position and response slot separately from canonical cue identity.
 
 4. Modality comparison.
@@ -362,7 +389,7 @@ Gate to consequential use:
 - Score interpretation is tied to the validated population and use case.
 - Limitations of the listening modality and GPT review metadata are explicit.
 
-## Implementation and remaining evidence
+## v0.6 implementation and remaining learner evidence
 
 Both first-priority changes and the three second-priority analysis paths are
 implemented for local rehearsal. Browser tests exercise both 30-cue flows,

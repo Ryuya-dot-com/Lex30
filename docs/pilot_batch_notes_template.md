@@ -11,7 +11,7 @@ protected study materials, not in public GitHub Pages content.
 - Lead researcher:
 - Administrator(s):
 - Reviewer(s):
-- Experiment ID (replace `listening-recall-v0.6` with `listening-control-v0.6` throughout for A)
+- Experiment ID (replace `listening-recall-v0.7` with `listening-control-v0.7` throughout for A)
 - Analysis output folder:
 
 ## Design Confirmation
@@ -24,6 +24,10 @@ protected study materials, not in public GitHub Pages content.
 - Target complete sessions:
 - External criterion collected: yes / no
 - External criterion source, if any:
+- Production rating files, reviewers, spelling decisions and unresolved counts
+- For B, number of clarification prompts, interruptions and unanswered prompts
+- Agreement by category, cue and proficiency, third reviewer and adjudication record
+- Rank changes, SUBTLEX coverage and bounds on conditional non-production
 - Arm and allocation stratum (A association-only or B immediate report and meaning recall)
 - Order deviations, audio issues and interruptions
 - Written/listening comparison planned: yes / no
@@ -49,7 +53,7 @@ protected study materials, not in public GitHub Pages content.
 Freeze verification command:
 
 ```bash
-python3 tools/freeze_experiment.py listening-recall-v0.6 --verify
+python3 tools/freeze_experiment.py listening-recall-v0.7 --verify
 ```
 
 Release-readiness check command:
@@ -93,14 +97,14 @@ Deviation types:
 
   ```bash
   python3 tools/run_pilot_analysis.py results/raw_exports/B \
-    --experiment-id listening-recall-v0.6
+    --experiment-id listening-recall-v0.7
   ```
 
 - External criterion analysis command, if used:
 
   ```bash
   python3 tools/run_pilot_analysis.py results/raw_exports/B \
-    --experiment-id listening-recall-v0.6 \
+    --experiment-id listening-recall-v0.7 \
     --external-criteria path/to/external_criteria.csv
   ```
 

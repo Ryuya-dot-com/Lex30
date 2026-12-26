@@ -15,7 +15,7 @@ from freeze_experiment import audio_file_for, verify_freeze
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_EXPERIMENT_ID = "listening-recall-v0.6"
+DEFAULT_EXPERIMENT_ID = "listening-recall-v0.7"
 
 
 class IdCollector(HTMLParser):
@@ -75,7 +75,8 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
         return None
 
     config = load_json(config_path)
-    revised = experiment_id in {"listening-recall-v0.6", "listening-control-v0.6"}
+    v07 = experiment_id in {"listening-recall-v0.7", "listening-control-v0.7"}
+    revised = v07 or experiment_id in {"listening-recall-v0.6", "listening-control-v0.6"}
     expected_values = {
         "experimentId": experiment_id,
         "mode": "listening",
@@ -84,7 +85,7 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
         "timerSeconds": 30,
         "randomizeStimuli": revised,
         "singleWordPerResponse": True,
-        "dataExportSchemaVersion": "lex30-browser-results-v5" if revised else "lex30-browser-results-v3",
+        "dataExportSchemaVersion": "lex30-browser-results-v6" if v07 else "lex30-browser-results-v5" if revised else "lex30-browser-results-v3",
         "pilotStatus": "revision_pilot" if revised else "frozen_followup_pilot",
     }
     for key, expected in expected_values.items():
@@ -105,7 +106,14 @@ def check_config_and_manifest(experiment_id: str, errors: list[str], warnings: l
 
     follow_up = config.get("followUp") or {}
     if revised:
-        enabled = experiment_id == "listening-recall-v0.6"
+        enabled = experiment_id.startswith("listening-recall-")
+        if v07:
+            semantic = follow_up.get("semantic", {})
+            if (config.get("scoringVersion") != "0.7" or config.get("experimentVersion") != "0.7.0"
+                    or bool(semantic.get("clarifyKatakana")) != enabled
+                    or enabled and semantic.get("distinctLoanwords") != {
+                        "begin": ["スタート"], "mother": ["ママ"], "father": ["パパ"]}):
+                errors.append("Invalid v0.7 scoring or clarification protocol")
         if (config.get("stimulusOrderPolicy") != "separated_random" or not config.get("separatedCueGroups")
                 or any(follow_up.get(k, {}).get("enabled") is not enabled for k in ("recognition", "semantic"))
                 or follow_up.get("enabled") is not enabled or follow_up.get("probes")

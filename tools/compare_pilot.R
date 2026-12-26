@@ -1,4 +1,4 @@
-# Local analysis of QC-approved v0.6 batches. Print CSV to stdout.
+# Local analysis of QC-approved v0.6 or v0.7 batches. Print CSV to stdout.
 # Rscript tools/compare_pilot.R arms control-dir recall-dir
 # Rscript tools/compare_pilot.R slots analysis-dir
 args <- commandArgs(trailingOnly = TRUE)
@@ -14,17 +14,22 @@ read_batch <- function(directory, name) {
 compare_arms <- function(a, b) {
   load_arm <- function(directory, arm) {
     x <- read_batch(directory, "multifaceted_summary.csv")
-    if (!all(x$experiment_id == paste0("listening-", arm, "-v0.6")) ||
+    if (!all(x$experiment_id %in% paste0("listening-", arm, "-v0.", 6:7)) ||
         !all(x$trials == "30") || anyDuplicated(x$participant_id))
       stop("Expected one complete session per learner in ", arm)
     x
   }
   control <- load_arm(a, "control")
   recall <- load_arm(b, "recall")
+  if (sub("control", "recall", control$experiment_id[1]) != recall$experiment_id[1])
+    stop("Do not mix pilot versions")
   if (length(intersect(control$participant_id, recall$participant_id)))
     stop("Independent arms must have disjoint participant IDs")
   outcomes <- c("lexical_tokens", "nj8_classified_tokens", "nj8_token_score",
                 "nj8_type_score", "nj8_k2_percent_classified", "mean_rt1_onset_ms")
+  if ("candidate_k2_types" %in% names(control))
+    outcomes <- c(outcomes, "valid_production_tokens", "candidate_k2_types", "k2_percent_valid_types",
+                  "extended_k2_types", "mean_subtlex_log_frequency")
   do.call(rbind, lapply(outcomes, function(field) {
     x <- na.omit(as.numeric(control[[field]]))
     y <- na.omit(as.numeric(recall[[field]]))

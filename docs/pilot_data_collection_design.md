@@ -1,9 +1,9 @@
 # Updated Lex30 Pilot Data Collection Design
 
-Status: working design for low-stakes v0.6 pilot data collection. Items marked
+Status: working design for low-stakes v0.7 pilot data collection. Items marked
 `TBD` must be confirmed for the actual batch before administration.
 
-Use separate batches for A (`listening-control-v0.6`) and B (`listening-recall-v0.6`, default).
+Use separate batches for A (`listening-control-v0.7`) and B (`listening-recall-v0.7`, default).
 
 Use this design before collecting a larger pilot batch. The goal is to make the
 sample, inclusion rules, external criteria, and modality/order design known
@@ -13,9 +13,9 @@ before the analysis workbook is interpreted.
 
 | Decision Area | Working Decision |
 | --- | --- |
-| Primary form | Use `listening-recall-v0.6`. |
+| Primary form | Use `listening-recall-v0.7`. |
 | Primary interpretation | Listening-triggered lexical association for descriptive pilot evidence; hearing and meaning are separate diagnostic observations. |
-| Primary score reference | NJ8, with BNC/COCA and NGSL retained as secondary diagnostics. |
+| Primary score reference | NJ8 token benchmark and distinct K2+ head candidate. Compare reviewed extensions and continuous frequency. |
 | Sample target | At least 50 complete sessions for early item review; prefer 100+ complete sessions before stronger reliability interpretation. |
 | Stimulus order | Separate related cues in randomized orders for both arms. Record actual position. |
 | Modality comparison | Do not treat this batch as a written/listening parallel-form validation unless a separate counterbalanced design is added. |
@@ -42,7 +42,7 @@ before the analysis workbook is interpreted.
 Required statement:
 
 ```text
-The current v0.6 listening follow-up form is a frozen pilot form for descriptive
+The current v0.7 listening follow-up form is a frozen pilot form for descriptive
 QC, item-retention review, and low-stakes research or classroom feedback. It is
 not a validated final test and must not be used for placement, grading, or other
 high-stakes decisions.
@@ -50,7 +50,7 @@ high-stakes decisions.
 
 ## Version And Administration
 
-- Experiment ID: `listening-recall-v0.6`
+- Experiment ID: `listening-recall-v0.7`
 - Hosting mode: GitHub Pages for formal administration, or localhost for
   rehearsal only; exact URL/server `TBD`.
 - Administration device/browser: use the same browser family and device type
@@ -69,7 +69,7 @@ high-stakes decisions.
 Pre-administration checks:
 
 ```bash
-python3 tools/freeze_experiment.py listening-recall-v0.6 --verify
+python3 tools/freeze_experiment.py listening-recall-v0.7 --verify
 ```
 
 Open `researcher.html`, select the same experiment ID, and run the browser
@@ -148,7 +148,8 @@ and do not make criterion-validity claims.
   Check response completion, latency, auto-advance and K2+ yield by actual
   position, including the two sides of the break.
 - Meaning order in B is independently randomized. Preserve the original
-  session and cue for all joins.
+  session and cue for all joins. In v0.7, explanations follow all 30
+  meanings. Check prompt order, latency, unknowns and pending decisions separately.
 - Written form collected: no by default for the first listening-focused batch.
 - Listening form collected: yes.
 - If both modalities are collected, design: `TBD`; use a separately documented
@@ -193,7 +194,7 @@ Default no-GPT analysis:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports/B \
-  --experiment-id listening-recall-v0.6
+  --experiment-id listening-recall-v0.7
 ```
 
 Primary review order:
@@ -207,9 +208,10 @@ Primary review order:
 7. `Psychometrics`
 8. `Item_Diagnostics`
 9. `Cue_Score_Matrix`
-10. `Summary`
-11. `Scored_Tokens`
-12. `Manifest`
+10. `Multifaceted` and `Production_Evidence`
+11. `Trial_Evidence` and `Cue_Screening`
+12. `Summary` and `Scored_Tokens`
+13. `Manifest`
 
 Score-distribution checks:
 
@@ -220,9 +222,9 @@ Score-distribution checks:
   vocabulary knowledge.
 - Compare token/type scores and response-slot denominator percentages.
 - Treat multiword answer slots as a score-inflation review issue.
-- v0.6 browser administration blocks multiword answer slots. Use `Sensitivity`
-  and `multiword_sensitivity.csv` to inspect legacy/recovered multiword rows if
-  any appear.
+- v0.7 blocks multiword answer slots in the browser and rejects them in
+  analysis. Retain malformed rows for investigation. Legacy analyses report
+  multiword sensitivity separately.
 
 Follow-up checks:
 
@@ -231,7 +233,7 @@ Follow-up checks:
 - Treat recognition confidence and typed heard word as cue-perception QC, not as
   the primary score.
 - Inspect Japanese recall, unknowns, missing responses and adjudication separately.
-  The legacy multiple-choice fields are unused in both v0.6 arms.
+  The legacy multiple-choice fields are unused in both v0.7 arms.
 
 External-criteria analysis, if available:
 
@@ -261,7 +263,7 @@ External criterion command:
 
 ```bash
 python3 tools/run_pilot_analysis.py results/raw_exports/B \
-  --experiment-id listening-recall-v0.6 \
+  --experiment-id listening-recall-v0.7 \
   --external-criteria path/to/external_criteria.csv
 ```
 
@@ -280,10 +282,10 @@ Run these commands from the repository root with new protected output folders.
 Use only QC-reviewed complete batches for the R comparisons.
 
 ```bash
-python3 tools/validate_release.py listening-control-v0.6
-python3 tools/validate_release.py listening-recall-v0.6
-python3 tools/run_pilot_analysis.py results/raw_exports/A --experiment-id listening-control-v0.6 --output-dir results/analysis/A
-python3 tools/run_pilot_analysis.py results/raw_exports/B --experiment-id listening-recall-v0.6 --output-dir results/analysis/B
+python3 tools/validate_release.py listening-control-v0.7
+python3 tools/validate_release.py listening-recall-v0.7
+python3 tools/run_pilot_analysis.py results/raw_exports/A --experiment-id listening-control-v0.7 --output-dir results/analysis/A
+python3 tools/run_pilot_analysis.py results/raw_exports/B --experiment-id listening-recall-v0.7 --output-dir results/analysis/B
 Rscript tools/compare_pilot.R arms results/analysis/A results/analysis/B
 ```
 
@@ -293,23 +295,51 @@ comparisons. Examine proficiency strata and missing latencies before inference.
 The arms differ in anticipated follow-ups as well as reporting between trials.
 A small or imprecise difference alone cannot establish equivalence.
 
-### 2. Review identification and meaning
+### 2. Review production and recall independently
 
-Use two independent copies of the B rating sheet and the
-[scoring rules](scoring_policy.md#immediate-identification-and-meaning-recall).
-Keep the ratings, resolution and external criteria outside raw export folders.
-Use a new output folder for each rerun.
+1. Preserve raw files, provisional outputs and any documented spelling decisions.
+   Apply spelling corrections through `--manual-overrides` before distributing
+   the final rating sheets. Use the same correction file on reanalysis.
+2. Make two independent copies of `production_rating.csv` for each arm and
+   `recall_rating.csv` for B. Use the [production](scoring_policy.md#production-in-v07)
+   and [recall](scoring_policy.md#immediate-identification-and-meaning-recall)
+   rubrics. Keep trial keys and original answers intact. Use distinct reviewer
+   codes and record a reason. Keep decisions and criteria outside raw export
+   and output folders. The commands below illustrate B.
+3. Compare the two sets before adjudication. The optional strata file has
+   one `analysis_session_key,proficiency` pair per rated session. Omit both
+   `--strata` options if there is no proficiency information. Use new paths
+   for each comparison and preserve both original rating files.
 
 ```bash
-python3 tools/compare_recall_ratings.py path/to/rater1.csv path/to/rater2.csv > results/analysis/decisions.csv
+python3 tools/compare_recall_ratings.py path/to/words1.csv path/to/words2.csv \
+  --agreement results/analysis/word-agreement.csv --strata path/to/strata.csv \
+  > results/analysis/word-comparison.csv
+python3 tools/compare_recall_ratings.py path/to/recall1.csv path/to/recall2.csv \
+  --agreement results/analysis/recall-agreement.csv --strata path/to/strata.csv \
+  > results/analysis/recall-comparison.csv
 ```
 
-Review the flagged rows before running the following example. Omit the criteria
-argument when external data are unavailable.
+4. Have a third reviewer inspect `adjudicate` flags in copies of the two
+   comparisons. Keep both original judgments. Enter the final decision and
+   category where relevant, reviewer code and rationale in the unnumbered
+   fields. Leave unresolved judgments `uncertain`. Resolve category conflicts
+   before import. If an answer or spelling changed, obtain fresh ratings.
+5. Rerun in a separate directory. For A, select its experiment ID and omit
+   `--recall-review`. Omit `--external-criteria` if unavailable.
 
 ```bash
-python3 tools/run_pilot_analysis.py results/raw_exports/B --recall-review results/analysis/decisions.csv --external-criteria path/to/criteria.csv --output-dir results/analysis/B-reviewed
+python3 tools/run_pilot_analysis.py results/raw_exports/B \
+  --production-review path/to/words-adjudicated.csv \
+  --recall-review path/to/recall-adjudicated.csv \
+  --external-criteria path/to/criteria.csv --output-dir results/analysis/B-reviewed
 ```
+
+Compare agreement overall, by cue and by proficiency. Report paired counts
+and marginal distributions along with exact agreement, category agreement
+and unweighted Cohen’s kappa. A shared `uncertain` is an agreement that
+still requires inspection. Empty kappa means undefined owing to constant
+margins. Treat small groups descriptively.
 
 ### 3. Screen cues
 
@@ -356,8 +386,11 @@ evidence of inability to retrieve the target.
 ### 5. Separate quantity and frequency
 
 Use the [criterion template](../examples/external_criteria_template.csv).
-Compare the historical NJ8 K2+ count, lexical output, K2+ types and K2+
-percentage among classified words. Report coverage and paired sample sizes.
+Compare the historical NJ8 K2+ token count, valid output, eligible distinct
+K2+ heads and their share of valid types. For the reviewed extension and
+SUBTLEX-US frequency, inspect paired rank changes, coverage and associations
+with the same external criteria. Repeat after QC within proficiency strata.
+Keep interim criteria and final validation samples separate.
 Compare raw correlations and partial correlations controlling for classified
 output. Approximate Fisher 95% intervals assume independent learners. Duplicate
 or missing learner IDs suppress the intervals and partial estimates. Blank

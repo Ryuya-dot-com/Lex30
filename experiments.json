@@ -1,5 +1,5 @@
 {
-  "defaultExperimentId": "listening-recall-v0.6",
+  "defaultExperimentId": "listening-recall-v0.7",
   "experiments": [
     {
       "id": "lex30-original-written-v1",
@@ -128,6 +128,26 @@
       "responseModality": "written",
       "status": "revision_pilot",
       "notes": "30 cues in constrained random order. Locked answers, immediate heard-word checks, then shuffled Japanese recall."
+    },
+    {
+      "id": "listening-control-v0.7",
+      "label": "Listening v0.7 • A — association only",
+      "config": "configs/listening-control-v0.7.json",
+      "mode": "listening",
+      "stimulusPresentation": "audio",
+      "responseModality": "written",
+      "status": "revision_pilot",
+      "notes": "30 cues in constrained random order. No recognition or meaning checks."
+    },
+    {
+      "id": "listening-recall-v0.7",
+      "label": "Listening v0.7 • B — immediate report, Japanese recall and clarification",
+      "config": "configs/listening-recall-v0.7.json",
+      "mode": "listening",
+      "stimulusPresentation": "audio",
+      "responseModality": "written",
+      "status": "revision_pilot",
+      "notes": "30 cues in constrained random order. Locked answers, immediate heard-word checks, then shuffled Japanese recall. Possible transliterations are clarified after all 30 meanings."
     }
   ]
 }

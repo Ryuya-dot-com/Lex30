@@ -14,7 +14,7 @@ from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "results" / "recovered"
-EXPECTED_SCHEMAS = {"lex30-browser-results-v2", "lex30-browser-results-v3", "lex30-browser-results-v4", "lex30-browser-results-v5"}
+EXPECTED_SCHEMAS = {"lex30-browser-results-v2", "lex30-browser-results-v3", "lex30-browser-results-v4", "lex30-browser-results-v5", "lex30-browser-results-v6"}
 BASE_COLUMNS = [
     "ExperimentId",
     "ExperimentVersion",
@@ -196,17 +196,26 @@ def followup_values(payload: dict[str, Any], response: dict[str, Any]) -> dict[s
     record = followup_by_order(payload).get(order, {})
     recognition = record.get("recognition") or {}
     semantic = record.get("semantic") or {}
+    extra = record.get("clarification") or {}
     probes = semantic.get("probes") or {}
     timing = (payload.get("experiment") or {}).get("recognitionTiming", "")
     completed = bool(recognition.get("endedAt") or semantic.get("endedAt"))
     if timing == "immediate":
-        completed = bool(recognition.get("endedAt") and semantic.get("endedAt"))
+        completed = bool(recognition.get("endedAt") and semantic.get("endedAt")
+                         and (not semantic.get("clarificationRequired") or extra.get("endedAt")))
     return {
         "FollowUpEnabled": bool((payload.get("experiment") or {}).get("followUpEnabled")),
         "FollowUpCompleted": completed,
         "RecognitionTiming": timing,
         "MeaningRecallOrder": semantic.get("recallOrder", ""),
         "MeaningUnknown": semantic.get("unknown", ""),
+        "ClarificationRequired": semantic.get("clarificationRequired", ""),
+        "ClarificationOrder": extra.get("order", ""),
+        "ClarificationAnswer": extra.get("answer", ""),
+        "ClarificationUnknown": extra.get("unknown", ""),
+        "ClarificationStartedAt": extra.get("startedAt", ""),
+        "ClarificationEndedAt": extra.get("endedAt", ""),
+        "ClarificationRT(ms)": extra.get("reactionTimeMs", ""),
         "FollowUpRecognitionStartedAt": recognition.get("startedAt", ""),
         "FollowUpRecognitionEndedAt": recognition.get("endedAt", ""),
         "FollowUpRecognitionRT(ms)": recognition.get("reactionTimeMs", ""),
@@ -379,7 +388,11 @@ def draft_row(
     if draft.get("phase") == "followup":
         form = draft.get("form") or {}
         text = form.get("text") or {}
-        if draft.get("followUpStage") == "semantic":
+        if draft.get("followUpStage") == "clarification":
+            row["ClarificationOrder"] = draft.get("clarificationOrder", "")
+            row["ClarificationAnswer"] = "" if form.get("unknown") else text.get("japanese-meaning", "")
+            row["ClarificationUnknown"] = bool(form.get("unknown"))
+        elif draft.get("followUpStage") == "semantic":
             row["MeaningRecallOrder"] = draft.get("meaningRecallOrder", "")
             row["JapaneseMeaning"] = "" if form.get("unknown") else text.get("japanese-meaning", "")
             row["MeaningUnknown"] = bool(form.get("unknown"))
@@ -521,6 +534,10 @@ def main(argv: list[str] | None = None) -> int:
     manifest_json = args.manifest_json or output_dir / "recovery_manifest.json"
 
     columns = ordered_columns(answer_cols)
+    if any(p.get("schemaVersion") == "lex30-browser-results-v6" for p in valid_payloads):
+        pos = columns.index("MeaningUnknown") + 1
+        columns[pos:pos] = ["ClarificationRequired", "ClarificationOrder", "ClarificationAnswer",
+                            "ClarificationUnknown", "ClarificationStartedAt", "ClarificationEndedAt", "ClarificationRT(ms)"]
     write_csv(output_csv, completed_rows, columns)
     write_csv(draft_csv, draft_rows, columns)
     write_csv(

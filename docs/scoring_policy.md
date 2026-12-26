@@ -1,6 +1,6 @@
 # Lex30 Pilot Scoring Policy
 
-Status: pilot policy for `listening-recall-v0.6`.
+This policy covers both listening arms of v0.7 and identifies the v0.6 replication rules.
 
 This policy supports administration checks, descriptive pilot review, classroom
 diagnostic feedback, and item-retention decisions. It is not a validation claim
@@ -36,19 +36,72 @@ off-list = review
 stimulus repetition = 0
 ```
 
-The scorer reports both token and type scores. Type scores count the first
-normalized occurrence for a participant/session; repeated normalized responses
-remain visible in token rows but do not add type-score points.
+The historical type scores count the first normalized occurrence within
+a session. The v0.7 candidate uses all eligible occurrences of each head.
+
+## Production in v0.7
+
+Read four measures together. No single measure has been validated for grading.
+
+| Measure | Unit and decision |
+| --- | --- |
+| `valid_production_tokens` | Eligible English occurrences, including human-accepted words without a frequency band. |
+| `nj8_token_score` | Historical K2+ token benchmark. Each qualifying occurrence earns a point. Keep the original uncorrected run for comparison. |
+| `candidate_k2_types` | Distinct eligible NJ8 heads above rank 1,000 across the 30 trials. One head contributes at most once per session. |
+| `k2_percent_valid_types` | 100 × candidate / all valid distinct heads. `k2_percent_classified_types` restricts the denominator to heads with NJ8 evidence. Blank means a zero denominator. |
+
+Use AntBNC normalization after any documented corrections. Exclude copies of
+the cue and invalid or pending occurrences. If the head itself has no NJ8
+rank, use the lowest numbered observed NJ8 band of its eligible forms. Reusing
+a word in all 120 slots gives at most one type, 90 within-cue repeats and
+29 reuses across cues. Count valid types and both kinds of repetition separately.
+
+### English validity and frequency
+
+Inspect `production_evidence.csv` by session, cue and slot. It preserves the
+raw, lookup and normalized forms, NJ8, BNC/COCA and NGSL bands, source,
+reviewer decision and rationale. A spelling correction changes the lookup only
+through a documented override. Compare reviewers using `production_rating.csv`.
+One sheet covers nonempty responses other than cue copies. Enter both decisions.
+
+- `word_decision` takes `valid`, `invalid`, `uncertain` or `low_frequency`.
+  Whole-word NJ8 hits provisionally follow NJ8. Mixed text such as
+  `uniform123` and off-list forms remain pending until review.
+  Reject nonwords and record uncertainty about unresolved forms. Correct a
+  transcription or spelling error with evidence before accepting it.
+- `relation` takes `semantic`, `collocation`, `form`, `indirect`, `unrelated`
+  or `uncertain`. Code meaning, conventional combinations, sound or spelling,
+  an indirect link, an apparently unrelated response or insufficient evidence.
+  Relation codes remain separate from word validity. Inspect them before
+  deciding whether any exclusion rule merits a future validation study.
+
+For a valid NJ8 miss, grant extended K2+ only when at least one auxiliary list
+has a band and all available bands exceed K1. Any auxiliary K1 hit takes
+precedence for that miss. With no ranks, `valid` adds to valid output only.
+Use `low_frequency` only with documented independent frequency evidence.
+It cannot overrule NJ8 or an auxiliary K1 hit. With mixed forms for one head,
+use NJ8 first. With no NJ8 hit, all eligible occurrences must support K2+
+for the extended type point. These provisional rules preserve the historical
+benchmark even when the reviewer invalidates a response.
+
+Compare `extended_k2_types` with the candidate. Examine the mean SUBTLEX-US
+`Lg10WF` of covered valid tokens, using the lookup form then its head. Report
+coverage alongside it. Lower log frequency indicates rarer words.
+The session profile gives paired changes in rank from the benchmark to the
+candidate and from the candidate to the extension and continuous measure.
+Positive changes move toward rank 1. Use midranks for ties. Each pair uses
+complete 30-cue sessions with both values observed. Fewer than two pairs
+leave rank changes blank. Inspect exclusions, repeated participants and
+proficiency before interpreting changes.
 
 ## Multiword Answer Slots
 
 Lex30 administration asks for up to four responses per stimulus. A response slot
 should normally contain one lexical response.
 
-For the current v0.6 pilot, the browser asks participants to add one English
-word at a time and blocks multiword responses before advancing. The scorer still
-retains the all-token reporting path for legacy CSVs, recovered backups, and
-auditability if a multiword slot appears.
+For the current v0.7 pilot, the browser asks participants to add one English
+word at a time and blocks multiword responses before advancing. The v0.7 analysis rejects
+multiword slots. Legacy scoring retains the all-token path for auditability.
 
 Required safeguards:
 
@@ -74,7 +127,11 @@ A manual spelling override is allowed only when all of the following are true:
 - The correction does not change the response into a different plausible word.
 - The decision is recorded in `manual_overrides.csv` or workbook decision
   columns.
-- The reviewer records who made the decision and why.
+- The reviewer records who made the decision and why. In v0.7 the
+  `--manual-overrides` file needs a single word in `corrected_form` and
+  a `note` with the reviewer and reason. The optional `stimulus` restricts
+  a token substitution to one cue. Each rule affects all matching sessions
+  in the batch, so split batches if the same form has different intended words.
 
 Examples:
 
@@ -149,7 +206,7 @@ in `multifaceted_summary.csv` and the `Multifaceted` workbook sheet:
    overridable via `--association-norms`).
 5. **Psycholinguistic & Morphological Depth**: Brysbaert concreteness mean,
    Shannon POS entropy, noun-bias ratio, derivational suffix ratio, and word length.
-6. **Cue evidence** in v0.6 B includes immediate identification and written
+6. **Cue evidence** in v0.7 B includes immediate identification and written
    Japanese meaning recall. The historical v0.4 field
    `productive_retrieval_gap_percent` is retained solely for replication.
 
@@ -159,7 +216,7 @@ reweight primary binary Lex30 scores.
 ## Immediate identification and meaning recall
 
 The association score is computed before considering the following evidence.
-Version 0.6 A has no follow-up scores. In B, use the original session and cue
+Arm A has no follow-up scores. In B, use the original session and cue
 to join the independent meaning order. Treat heard-word reports as delayed by
 the association interval and potentially dependent on spelling. They cannot
 alone identify perceptual errors.
@@ -170,37 +227,56 @@ alone identify perceptual errors.
    homophones, competing words, possible misspellings and other responses for
    inspection. Similarity of at least 0.75 is a review aid. A reviewer may
    accept an unambiguous typo with a rationale. Confidence is descriptive.
-2. **Meaning.** Normalize Japanese text with NFKC and match the whole gloss.
-   A longer paraphrase or a negation needs review. Do not grant automatic credit
-   for the phrase-based interpretation of *course* as もちろん. Distinguish
-   explicit unknown from an unfinished response. Dictionary-listed katakana
-   answers receive automatic credit only in the inclusive sensitivity analysis.
-   Even after adjudication, accepted katakana-only answers remain in the inclusive analysis alone.
-3. **Independent review.** Use separate copies of `recall_rating.csv`, which
-   omits automatic decisions and association scores. Enter `accept`, `reject`
-   or `uncertain` for each judgment, reviewer code and reason. Compare both files
-   using the [review workflow](pilot_data_collection_design.md#revision-pilot-workflow).
-   Inspect agreement separately by judgment, including shared uncertainty.
-   Resolve flagged rows and document the adjudicator and reason. Retain both
-   original files. A manual decision supersedes the provisional rule. An
-   unresolved judgment gives no positive evidence. An absent hearing response,
-   failed audio or explicit unknown cannot be promoted by a rating.
-4. **Conditional non-production.** Count a cue as supported only when both
-   hearing and meaning are supported. Classify each supported trial as K2+
-   present, K1 only, fully empty, or unresolved. A K2+ response settles
-   presence even if another slot is unresolved. Otherwise, nonempty unclassified
-   material or a cue repetition leaves the trial unresolved. Compute
-   `k2_nonproduction_percent` as 100 × (K1 only + empty) / (K2+ present +
-   K1 only + empty). Report unresolved counts and the inclusive sensitivity
-   result alongside it. Empty denominators are blank. The rate describes the
-   frequency of observed associations and cannot establish retrieval failure.
-5. **Output.** `lexical_tokens` includes off-list lexical material after cue
-   repetitions are removed. `nj8_classified_tokens` counts only in-list,
-   non-repeated-cue responses. `nj8_k2_percent_classified` divides the NJ8 K2+
-   token count by that classified count and multiplies by 100. A zero classified
-   count gives a blank percentage. Review off-list coverage alongside the ratio.
-   Token counts, unique normalized types and rates per available slot remain
-   distinct. Four single-word slots per cue are required for v0.6 analysis.
+2. **Meaning.** In v0.7 B collect all 30 original meanings first. Normalize
+   Japanese text with NFKC, strip terminal punctuation and whitespace for
+   matching and keep the original text. Use the following four categories.
+   Unmatched text requires review. Keep `auto_category`, final
+   `meaning_category` and `meaning_outcome` separate.
+
+   | Code | Interpretation | Provisional decision |
+   | --- | --- | --- |
+   | A | Clear Japanese meaning | Accept a whole gloss match. Review paraphrases, negations and もちろん for *course*. |
+   | B | Loanword of a different form | The initial exceptions are *begin* → スタート, *mother* → ママ and *father* → パパ. Review their suitability in the target group. |
+   | C | Possible transcription | Other katakana-only answers prompt a paraphrase in the original recall order after the last meaning. Require a different explanation. Accept a clear matching gloss or an independently approved explanation. |
+   | D | Incorrect or explicitly unknown | Record explicit unknown separately. Review incorrect answers. No credit. |
+
+   Repeating the same form provides no clarification. An unknown clarification
+   gives no support. Keep an interrupted response separate. The browser stores
+   the original, prompt flag, order, explanation or unknown, timing and latency.
+   Reviewers see the answers and unknown flags without automatic scores.
+
+3. **Independent review.** On `recall_rating.csv` enter the category, a
+   separate `accept`, `reject` or `uncertain` judgment for hearing and meaning,
+   reviewer code and reason. Use the [review workflow](pilot_data_collection_design.md#revision-pilot-workflow)
+   for both rating sheets. Category agreement is twice the count where both
+   chose that category divided by the sum of their counts for it. Examine this
+   alongside exact agreement and Cohen’s kappa before resolving disagreements.
+   Unresolved decisions provide no positive evidence. Missing hearing,
+   playback failure, explicit unknown or a required but missing or circular
+   explanation cannot be promoted by a rating.
+
+4. **Sensitivity to katakana.** The main result requires supported hearing
+   and meaning. The strict variant excludes all original katakana-only
+   answers. The inclusive variant additionally allows listed katakana
+   without a conclusive paraphrase when no explicit unknown, rejection or
+   unresolved manual judgment intervenes. In v0.6 B the strict variant
+   remains the main result and no clarifications are collected.
+
+5. **Conditional non-production.** For supported cues, classify production
+   as K2+ present, K1 only, empty or unresolved. Any K2+ suffices. Otherwise,
+   unclassified material or copying the cue leaves that trial unresolved.
+   Let N be all supported cues, D the count with only K1 or no answers, and
+   U the unresolved count. Report the classifiable rate 100 × D / (N − U).
+   In v0.7 also report the lower bound 100 × D / N and upper bound
+   100 × (D + U) / N. For N = 25, D = 8 and U = 3, the classifiable rate is
+   36.36% and the bounds are 32–44%. These extremes describe missing
+   classifications. They carry no confidence level. A zero denominator gives
+   a blank. Keep unresolved and empty counts visible.
+   Use the same bounds with strict and inclusive hearing-plus-meaning support
+   and with the extended production rule under main support. Rejected material
+   earns no points and remains unresolved for this conservative rate unless a
+   K2+ word settles the trial. The rate describes observed associations and
+   cannot establish a failure to retrieve a specific target.
 
 ## Manual Review Workflow
 

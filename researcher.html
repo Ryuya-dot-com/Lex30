@@ -567,6 +567,7 @@ const RESEARCHER_I18N = {
     optSubB: "Parallel Half-Form B (15 matched cues)",
     labelOrder: "Item Order / Counterbalancing",
     optOrdSeparated: "Random, separated related cues",
+    pillClarify: "Immediate report + shuffled Japanese recall + selective clarification",
     pillImmediate: "Immediate report + shuffled Japanese recall",
     optOrdFixed: "Fixed canonical order (default)",
     optOrdCounter: "Counterbalanced block order (Half B → Half A)",
@@ -673,6 +674,7 @@ const RESEARCHER_I18N = {
     optSubB: "平行ハーフ Form B（品詞・心理言語特性マッチ済み15語）",
     labelOrder: "提示順序・カウンターバランス",
     optOrdSeparated: "関連語の隣接を避けてランダム提示",
+    pillClarify: "各問直後の聞き取り確認＋日本語意味再生＋一部の回答の追加確認",
     pillImmediate: "各問直後の聞き取り確認＋順序を変えた日本語意味再生",
     optOrdFixed: "固定順序（標準）",
     optOrdCounter: "ブロック順入替（Half B → Half A）",
@@ -1029,6 +1031,7 @@ function renderSessionSummaryAndCount(config) {
     subset === "all"
       ? rt("pillCuesAll", { count: activeCount })
       : rt("pillCuesHalf", { count: activeCount, form: subset === "form_a" ? "Form A" : "Form B" }),
+    config.followUp?.semantic?.clarifyKatakana ? rt("pillClarify") :
     config.followUp?.recognition?.timing === "immediate" ? rt("pillImmediate") : hasFollowUp ? rt("pillFollowUp") : rt("pillAssocOnly"),
     rt(langPillKey),
     rt("pillEstMin", { min: estMinutes })

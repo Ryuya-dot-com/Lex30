@@ -29,12 +29,14 @@ if str(TOOLS_ROOT) not in sys.path:
 
 import freeze_experiment  # noqa: E402
 import pilot_evidence  # noqa: E402
+import production_scoring  # noqa: E402
+import psycholinguistic  # noqa: E402
 import score_lex30  # noqa: E402
 
 
 DEFAULT_RAW_DIR = PROJECT_ROOT / "results" / "raw_exports"
 DEFAULT_ANALYSIS_ROOT = PROJECT_ROOT / "results" / "analysis"
-DEFAULT_EXPERIMENT_ID = "listening-recall-v0.6"
+DEFAULT_EXPERIMENT_ID = "listening-recall-v0.7"
 SCORE_FIELDS = ["nj8_token_score", "bnc_coca_token_score", "ngsl_token_score"]
 BOOTSTRAP_ITERATIONS = 500
 RANDOM_SPLIT_ITERATIONS = 500
@@ -56,6 +58,13 @@ SCORE_DIAGNOSTIC_FIELDS = [
     ("ngsl_token_score", "NGSL token score"),
     ("ngsl_type_score", "NGSL type score"),
 ]
+V07_SCORES = {
+    "valid_production_tokens": "Valid production tokens",
+    "candidate_k2_types": "Distinct NJ8 K2+ heads (candidate)",
+    "k2_percent_valid_types": "NJ8 K2+ per valid type (%)",
+    "extended_k2_types": "Extended K2+ heads",
+    "mean_subtlex_log_frequency": "Continuous SUBTLEX-US log frequency",
+}
 EXTERNAL_SCORE_FIELDS = SCORE_DIAGNOSTIC_FIELDS + [
     ("lexical_tokens", "Lexical output including off-list words"),
     ("nj8_classified_tokens", "NJ8 classified output"),
@@ -121,9 +130,19 @@ MANUAL_DECISION_VALIDATIONS = {
     "item_decision": ["retain", "revise", "replace", "drop", "uncertain"],
 }
 EXCEL_NUMERIC_FIELDS = {
-    "nj8_classified_tokens", "nj8_k2_percent_classified", "known_cues", "classifiable_known_cues",
-    "k2_nonproduction_percent", "k2_nonproduction_percent_inclusive", "known_k2_plus", "known_k1_only",
-    "known_empty", "known_unresolved", "identification_percent", "first_entropy_bits", "dominance_percent",
+    *V07_SCORES, "valid_production_types", "within_cue_repeats", "across_cue_reuses",
+    "extended_k2_tokens", "pending_tokens", "meaning_pending",
+    "clarification_order", "clarification_rt_ms", "clarifications_required", "clarifications_unknown",
+    *(prefix + name for prefix in ("rank_change_", "rank_n_") for name in production_scoring.RANK_COMPARISONS),
+    *("meaning_" + label for label in "ABCD"),
+    *("relation_" + label for label in production_scoring.RELATIONS),
+    *(field + suffix for field in ("known_cues", "classifiable_known_cues", "k2_nonproduction_percent",
+                                   "k2_nonproduction_lower", "k2_nonproduction_upper", "known_k2_plus",
+                                   "known_k1_only", "known_empty", "known_unresolved")
+      for suffix in ("", "_inclusive", "_strict", "_extended")),
+    "subtlex_covered_tokens", "subtlex_lg10wf", "classified_nj8_types", "k2_percent_classified_types",
+    "valid_unranked_tokens", "other_list_tokens", "unlisted_tokens",
+    "nj8_classified_tokens", "nj8_k2_percent_classified", "identification_percent", "first_entropy_bits", "dominance_percent",
     "k2_yield_percent", "classified_tokens", "k2_tokens", "presentation_order", "meaning_order", "audio_plays",
     "identification_n", "hearing_missing", "audio_issues", "replays", "trials", "meaning_supported_percent",
     "r_ci95_low", "r_ci95_high", "partial_r", "partial_ci95_low", "partial_ci95_high", "partial_n",
@@ -422,8 +441,14 @@ DATA_DICTIONARY_ROWS = [
     ["Multifaceted", "clang_percent_of_lexical_tokens", "Dim 3 form reliance: share of non-repetition lexical tokens showing high orthographic/homophone overlap with the cue."],
     ["Multifaceted", "mean_chaining_index / mean_forward_flow", "Dim 4 exploration: sim(R_{k-1}, R_k) - sim(Cue, R_k) (>0 favors chaining over star retrieval) and mean semantic divergence."],
     ["Multifaceted", "mean_response_concreteness / pos_entropy_bits", "Dim 5 abstractness & morphosyntax: Brysbaert concreteness mean (lower = more abstract) and content-POS Shannon entropy."],
+    ["Summary", "candidate_k2_types / extended_k2_types", "Count distinct eligible K2+ heads once. Extended counts may include verified low-frequency off-list responses."],
+    ["Summary", "mean_subtlex_log_frequency", "Mean SUBTLEX-US Lg10WF among covered valid tokens. Inspect coverage."],
+    ["Production_Evidence", "extended_class / relation", "Classification after review and independent association coding. Unrelated alone never excludes a token."],
+    ["Multifaceted", "rank_change_* / rank_n_*", "Change toward rank 1 and paired complete session count. Lower SUBTLEX frequency ranks first."],
+    ["Multifaceted", "k2_nonproduction_lower / k2_nonproduction_upper", "Extremes for unresolved trials over all supported cues. These are sensitivity bounds."],
     ["Summary", "nj8_classified_tokens / nj8_k2_percent_classified", "NJ8 in-list non-repetitions and percentage K2+ among them. Undefined ratios stay blank."],
     ["Multifaceted", "k2_nonproduction_percent", "K1-only or empty among classifiable trials supported by identification and Japanese meaning. No inference about a specific target."],
+    ["Trial_Evidence", "auto_category / meaning_category / meaning_outcome", "Provisional and final categories A clear gloss, B different-form loanword, C possible transcription, D wrong or unknown. The outcome records support separately."],
     ["Trial_Evidence", "heard_decision / meaning_decision", "Optional adjudication in a separate CSV with reviewer and reason. Save independent ratings separately."],
     ["Cue_Screening", "review_flags", "Prompts for inspection only, including low N. No automatic cue substitutions."],
     ["Manual decision columns", "decision_by / decision_at", "Optional human-entered audit trail in the Excel workbook only."],
@@ -1186,6 +1211,8 @@ def write_analysis_workbook(
     write_csv_sheet(workbook, title="Cue_Score_Matrix", path=outputs["cue_score_matrix_csv"])
     if "multifaceted_summary_csv" in outputs:
         write_csv_sheet(workbook, title="Multifaceted", path=outputs["multifaceted_summary_csv"])
+    if "production_csv" in outputs:
+        write_csv_sheet(workbook, title="Production_Evidence", path=outputs["production_csv"])
     if "trial_evidence_csv" in outputs:
         write_csv_sheet(workbook, title="Trial_Evidence", path=outputs["trial_evidence_csv"])
         write_csv_sheet(workbook, title="Cue_Screening", path=outputs["cue_screening_csv"])
@@ -1592,7 +1619,9 @@ def analyze_external_criteria(
     correlation_rows: list[dict[str, Any]] = []
     for criterion_field in external_numeric_fields:
         criterion_column = criterion_column_name(criterion_field)
-        for score_field, score_label in EXTERNAL_SCORE_FIELDS:
+        for score_field, score_label in EXTERNAL_SCORE_FIELDS + [
+            (field, label) for field, label in V07_SCORES.items() if field in summary_fields
+        ]:
             pairs = []
             for row in matched_rows:
                 score_value = optional_float(row.get(score_field))
@@ -2102,6 +2131,8 @@ def write_multifaceted_summary(
         if trials is not None:
             evidence = by_session[session_key]
             result["experiment_id"] = _mode_val("ExperimentId")
+            if "candidate_k2_types" in summary:
+                result.update({k: v for k, v in summary.items() if k not in score_lex30.SUMMARY_FIELDS})
             result["trials"] = len(evidence)
             result["completed"] = all(r.get("CompletedAt") for r in s_raw_rows)
             if _mode_val("RecognitionTiming") == "immediate":
@@ -2128,6 +2159,8 @@ def write_multifaceted_summary(
                     percent(receptive_known_zero_k2, receptive_known_count) if (has_followup and receptive_known_count > 0) else ""
                 ),
             })
+    if out_rows and "candidate_k2_types" in out_rows[0]:
+        production_scoring.add_rank_changes(out_rows, 30)
     write_dict_csv(path, out_rows)
     return out_rows
 
@@ -2711,6 +2744,20 @@ def make_report(
             vals = [v for v in (optional_float(r.get(col)) for r in multifaceted_rows) if v is not None]
             return round(statistics.fmean(vals), digits) if vals else "-"
 
+        if "candidate_k2_types" in multifaceted_rows[0]:
+            lines.extend(["", "## v0.7 production and uncertainty", ""])
+            metrics = {**V07_SCORES, "nj8_token_score": "Historical NJ8 tokens",
+                       "pending_tokens": "Pending tokens", "subtlex_covered_tokens": "Tokens with frequency data"}
+            if "known_cues" in multifaceted_rows[0]:
+                metrics.update(clarifications_required="Clarifications requested",
+                               clarifications_unknown="Explicit unknown on clarification",
+                               meaning_pending="Meanings pending review",
+                               known_cues="Supported cues", known_unresolved="Unresolved production",
+                               k2_nonproduction_lower="Non-production lower bound (%)",
+                               k2_nonproduction_upper="Non-production upper bound (%)")
+            lines.extend(markdown_table(["Measure", "Mean across available sessions"],
+                                        [[label, _mf_mean(field)] for field, label in metrics.items()]))
+            lines.extend(["", "Bounds vary unresolved outcomes and are not confidence intervals."])
         lines.extend(["", "## Multifaceted Vocabulary Profile (6 Dimensions)", ""])
         lines.extend(
             markdown_table(
@@ -2733,7 +2780,7 @@ def make_report(
                     ["Output", "Lexical tokens / NJ8 classified tokens", f"{_mf_mean('lexical_tokens')} / {_mf_mean('nj8_classified_tokens')}"],
                     ["Output", "K2+ % among classified tokens", _mf_mean("nj8_k2_percent_classified")],
                     ["6. Cue evidence", "Identification / supported meaning (%)", f"{_mf_mean('identification_percent')} / {_mf_mean('meaning_supported_percent')}"],
-                    ["6. Cue evidence", "K2+ non-production % (strict / including katakana)", f"{_mf_mean('k2_nonproduction_percent')} / {_mf_mean('k2_nonproduction_percent_inclusive')}"],
+                    ["6. Cue evidence", "K2+ non-production % (main / including katakana)", f"{_mf_mean('k2_nonproduction_percent')} / {_mf_mean('k2_nonproduction_percent_inclusive')}"],
                 ],
             )
         )
@@ -2999,16 +3046,21 @@ def make_manifest(
     with_gpt: bool,
     external_metadata: dict[str, Any] | None = None,
     review_path: Path | None = None,
+    other_inputs: tuple = (),
     norms_path: Path | None = None,
 ) -> None:
     script_paths = [
         TOOLS_ROOT / "pilot_evidence.py",
+        TOOLS_ROOT / "psycholinguistic.py",
+        TOOLS_ROOT / "production_scoring.py",
+        TOOLS_ROOT / "compare_recall_ratings.py",
         TOOLS_ROOT / "run_pilot_analysis.py",
         TOOLS_ROOT / "score_lex30.py",
         TOOLS_ROOT / "freeze_experiment.py",
         TOOLS_ROOT / "transcribe_spoken_lex30.py",
     ]
     data_paths = [
+        psycholinguistic.DEFAULT_SUBTLEX_US_TSV,
         score_lex30.DEFAULT_NJ8_PATH,
         score_lex30.DEFAULT_BNC_COCA_XLSX,
         score_lex30.DEFAULT_ANTBNC_PATH,
@@ -3018,8 +3070,7 @@ def make_manifest(
         DEFAULT_JAPANESE_GLOSSES_PATH,
         DEFAULT_PARALLEL_HALVES_PATH,
     ]
-    if review_path:
-        data_paths.append(review_path)
+    data_paths.extend(p for p in (*other_inputs, review_path) if p)
     payload = {
         "schemaVersion": "lex30-pilot-analysis-v1",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
@@ -3073,6 +3124,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         type=Path,
         help="Optional cue-response association norms CSV/TSV passed through to score_lex30.py.",
     )
+    parser.add_argument("--production-review", type=Path, help="Adjudicated production ratings for v0.7.")
     parser.add_argument("--recall-review", type=Path, help="Adjudicated trial evidence CSV for immediate reports and Japanese recall.")
     parser.add_argument("--external-criteria", type=Path, help="Optional CSV with participant/session-linked external criterion fields.")
     parser.add_argument(
@@ -3115,6 +3167,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(str(exc))
     batch_errors = validate_raw_rows_against_config(raw_rows, experiment_config)
     revision = experiment_config.get("pilotStatus") == "revision_pilot"
+    v07 = experiment_config.get("scoringVersion") == "0.7"
+    if args.production_review and not v07:
+        raise SystemExit("Production review requires a v0.7 experiment.")
     if revision and args.stimulus_subset not in {"auto", "all"}:
         raise SystemExit("Revision arms require the complete 30-cue form.")
     if args.recall_review and (not revision or not experiment_config["followUp"]["enabled"]):
@@ -3127,6 +3182,9 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     output_dir = args.output_dir or DEFAULT_ANALYSIS_ROOT / run_id()
+    for source in (args.recall_review, args.production_review, args.manual_overrides, args.external_criteria):
+        if source and source.resolve().parent == output_dir.resolve():
+            raise SystemExit("Keep review and criterion inputs outside the analysis output directory.")
     if args.output_dir and output_dir.exists() and any(output_dir.iterdir()) and not args.force:
         raise SystemExit(
             f"Output directory is not empty: {output_dir}. "
@@ -3166,6 +3224,12 @@ def main(argv: list[str] | None = None) -> int:
         "--output-json",
         str(outputs["scored_json"]),
     ]
+    if v07:
+        outputs["production_csv"] = output_dir / "production_evidence.csv"
+        outputs["production_rating_csv"] = output_dir / "production_rating.csv"
+        scorer_args.extend(["--output-production-csv", str(outputs["production_csv"])])
+        if args.production_review:
+            scorer_args.extend(["--production-review", str(args.production_review)])
     if args.manual_overrides:
         scorer_args.extend(["--manual-overrides", str(args.manual_overrides)])
     if args.association_norms:
@@ -3215,10 +3279,17 @@ def main(argv: list[str] | None = None) -> int:
         summary_rows=summary_rows,
     )
     trials = None
+    production = None
+    if v07:
+        production = read_dict_csv(outputs["production_csv"])
+        rating = [{k: r[k] if k in (*production_scoring.KEY, *production_scoring.ANSWERS) else ""
+                   for k in production_scoring.RATING_FIELDS} for r in production if r["source"] not in {"empty", "cue_copy"}]
+        write_dict_csv(outputs["production_rating_csv"], rating, production_scoring.RATING_FIELDS)
     if revision:
         try:
             decisions = pilot_evidence.read_decisions(read_dict_csv(args.recall_review) if args.recall_review else [])
-            trials, slots = pilot_evidence.trial_evidence(raw_rows, scored_rows, load_japanese_glosses()[0], decisions)
+            trials, slots = pilot_evidence.trial_evidence(raw_rows, scored_rows, load_japanese_glosses()[0], decisions,
+                                                          config=experiment_config, production=production)
         except (KeyError, ValueError) as exc:
             raise SystemExit(f"Invalid trial or review data: {exc}") from exc
         outputs["trial_evidence_csv"] = output_dir / "trial_evidence.csv"
@@ -3285,6 +3356,7 @@ def main(argv: list[str] | None = None) -> int:
         with_gpt=args.with_gpt,
         external_metadata=external_metadata,
         review_path=args.recall_review,
+        other_inputs=(args.production_review, args.manual_overrides, PROJECT_ROOT / "configs" / f"{args.experiment_id}.json"),
         norms_path=args.association_norms,
     )
     write_analysis_workbook(
